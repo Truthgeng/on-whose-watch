@@ -37,5 +37,7 @@ export async function sample(item: string, label: string, broken = false): Promi
   return upload(await jpeg(c));
 }
 
-export const photoUrl = (hash: string) => `/api/photo/${hash}`;
+/** Photos sit at a fixed address made from their fingerprint, so they load straight from storage. */
+const BLOB = "https://s9baaobpy1jarko3.public.blob.vercel-storage.com";
+export const photoUrl = (hash: string) => `${BLOB}/photos/${hash}.jpg`;
 export const hexOf = (b: unknown) => (typeof b === "string" ? b : Array.from(b as Uint8Array).map((x) => x.toString(16).padStart(2, "0")).join(""));

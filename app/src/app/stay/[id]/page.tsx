@@ -247,7 +247,7 @@ export default function StayPage({ params }: { params: Promise<{ id: string }> }
     status = "This offer was cancelled.";
   }
 
-  const roleNote = !me ? "Connect your wallet to see what you can do." : !myRole ? "This wallet is not part of this stay. You can watch, but not act." : !panel ? "Nothing for you to do right now. This page updates by itself." : null;
+  const roleNote = !me ? null : !myRole ? "This wallet is not part of this stay. You can watch, but not act." : !panel ? "Nothing for you to do right now. This page updates by itself." : null;
 
   return (
     <main className="wrap trymain">
@@ -261,6 +261,7 @@ export default function StayPage({ params }: { params: Promise<{ id: string }> }
         <div>
           <div className={`card stepcard ${me ? "done" : "now"}`}>
             <div className="stephead"><h3>{me && myRole ? `You are the ${myRole}` : "Who are you in this stay?"}</h3>{myRole && <span className="who"><span className={`av ${myRole}`}>{myRole[0].toUpperCase()}</span>{myRole}</span>}</div>
+            {!me && <p className="dim" style={{ marginBottom: 14 }}>Connect the wallet the caretaker added for you. The page then shows what you can do.</p>}
             <WalletPanel w={w} />
             {me && bal !== null && <p className="faint" style={{ fontSize: 13, marginTop: 10 }}>Your test naira: {fmt(bal)}</p>}
           </div>
