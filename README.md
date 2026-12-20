@@ -72,6 +72,14 @@ cd app && npm install && npm run dev
 
 No environment variables. Contract IDs are in `app/src/lib/watch.ts`.
 
+## Real stays: three people, three wallets
+
+`/start` is for real use. The caretaker connects a wallet, photographs each item, pastes the guest's and the mediator's wallet addresses, and lists the stay. That gives a link like `/stay/8` to send on WhatsApp.
+
+Each person opens the link and connects their own wallet. The page reads the stay from the contract, works out who they are from their address, and shows only their buttons. The guest pays and hands back, the caretaker accepts or claims, and the mediator decides only if there is a claim. The page refreshes by itself, so everyone sees the same status and countdown.
+
+Photos are uploaded to Vercel Blob under their own SHA-256 (`photos/<hash>.jpg`). That same hash is what goes on-chain, so anyone can check a photo was not swapped. Stay #8 on testnet was run this way with three separate accounts, through a claim and a mediator decision.
+
 ## Run the tests
 
 ```
