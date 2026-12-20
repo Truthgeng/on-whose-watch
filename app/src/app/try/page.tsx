@@ -163,7 +163,8 @@ export default function Try() {
       if (tid) setHolder((await call<string>(WATCH_ID, g, "who_at", { thing: BigInt(tid), at: BigInt(lt) }, false)).value);
     } catch (e) { console.warn(e); }
   }, [kp, addr]);
-  useEffect(() => { refresh(); const i = setInterval(refresh, 8000); return () => clearInterval(i); }, [refresh]);
+  useEffect(() => { refresh(); }, [refresh, s.stay, s.thing]);
+  useEffect(() => { const i = setInterval(refresh, 8000); return () => clearInterval(i); }, [refresh]);
 
   async function run<T>(label: string, fn: () => Promise<T>) {
     setBusy(label);
