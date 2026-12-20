@@ -126,7 +126,8 @@ footer { padding: 40px 0 60px; color: var(--ink3); font-size: 14px; }
 .seg button { border: 0; background: transparent; padding: 9px 16px; border-radius: 999px; font: 700 14px var(--body); color: var(--ink2); cursor: pointer; white-space: nowrap; }
 .seg button.on { background: #fff; color: var(--ink); box-shadow: 0 2px 8px -2px rgba(14,18,64,.2); }
 .seg button:disabled { cursor: not-allowed; opacity: .6; }
-.stepper { display: flex; gap: 6px; margin: 22px 0 18px; overflow-x: auto; padding-bottom: 4px; }
+.stepper { display: flex; gap: 6px; margin: 22px 0 18px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+.stepper::-webkit-scrollbar { display: none; }
 .stepper div { flex: 1 0 auto; min-width: 104px; padding: 10px 12px; border-radius: 14px; background: #e8eaf4; font-size: 13px; font-weight: 700; color: var(--ink3); }
 .stepper div.done { background: #d7f7ea; color: #0b7a55; }
 .stepper div.now { background: var(--cobalt); color: #fff; }
