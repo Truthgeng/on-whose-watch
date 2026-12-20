@@ -30,6 +30,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <div className="navr">
             <a className="navlink hide-sm" href="/#how">How it works</a>
             <a className="navlink hide-sm" href="https://github.com/Truthgeng/on-whose-watch">Code</a>
+            <a className="navlink" href="/start">Real stay</a>
             <a className="btn" href="/try">Try the demo</a>
           </div>
         </nav>

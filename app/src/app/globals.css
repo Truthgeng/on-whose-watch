@@ -233,3 +233,12 @@ select, input[type=number] { font: 600 15px var(--body); color: var(--ink); back
   .tabs::-webkit-scrollbar { display: none; }
   .tab { flex: none; }
 }
+.addr { font: 14px ui-monospace, Menlo, monospace; color: var(--ink); background: var(--paper); border: 0; box-shadow: inset 0 0 0 2px var(--line); border-radius: 12px; padding: 13px 14px; width: 100%; }
+.addr:focus, input:focus { outline: none; box-shadow: inset 0 0 0 2.5px var(--cobalt); }
+.howlist { margin: 12px 0 0; padding-left: 20px; display: grid; gap: 8px; font-size: 14px; color: rgba(255,255,255,.82); }
+.howlist b { color: #fff; }
+.share { display: flex; gap: 8px; align-items: center; background: var(--paper); border-radius: 14px; padding: 8px 8px 8px 14px; box-shadow: inset 0 0 0 2px var(--line); }
+.share span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 14px ui-monospace, Menlo, monospace; }
+.history { display: grid; gap: 8px; margin-top: 12px; }
+.history div { display: flex; align-items: center; gap: 10px; font-size: 14px; padding: 10px 12px; border-radius: 14px; background: var(--paper); text-transform: capitalize; }
+.history small { margin-left: auto; color: var(--ink3); text-transform: none; }

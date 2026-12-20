@@ -549,7 +549,7 @@ export default function Try() {
             </div>
           </div>
           <p className="faint" style={{ fontSize: 12 }}>
-            Contract <a href={`${EXPLORER}/contract/${WATCH_ID}`} target="_blank" rel="noreferrer" className="mono">{short(WATCH_ID)}</a>. Keys stay in this browser and only hold test money.
+            Contract <a href={`${EXPLORER}/contract/${WATCH_ID}`} target="_blank" rel="noreferrer" className="mono">{short(WATCH_ID)}</a>. Keys stay in this browser and only hold test money. Want three people on three devices? <a href="/start">Start a real stay</a>.
           </p>
         </aside>
       </div>

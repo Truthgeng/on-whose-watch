@@ -96,7 +96,7 @@ accept_back(stay) | claim(stay, damage)
       <div className="wrap">
         <div className="final">
           <h2>Play the lamp story yourself</h2>
-          <a className="btn big" href="/try">Try the live demo</a>
+          <div className="ctas"><a className="btn big" href="/try">Try the live demo</a><a className="btn ghost big" href="/start">Start a real stay with friends</a></div>
         </div>
         <footer>Built for Stellar Hacks: Full Orbit. Testnet only, with play money. Not audited.</footer>
       </div>

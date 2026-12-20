@@ -1,0 +1,324 @@
+"use client";
+import { use, useCallback, useEffect, useRef, useState } from "react";
+import { Keypair } from "@stellar/stellar-sdk";
+import { Buffer } from "buffer";
+import { WATCH_ID, NAIRA_ID, EXPLORER, WatchError, call, fund, ledgerTime, read, sha256, toKobo, toNaira } from "@/lib/watch";
+import { walletSigner } from "@/lib/wallet";
+import { useWallet } from "@/lib/useWallet";
+import { fromFile, sample, photoUrl, hexOf, type Photo } from "@/lib/photos";
+import WalletPanel from "@/components/WalletPanel";
+
+type Addr = string;
+interface Stay {
+  thing: bigint; terms: { guest: Addr; mediator: Addr; deposit: bigint; return_by: bigint };
+  step: number; holder: Addr; next_holder?: Addr | null; faults: number[];
+  started_at: bigint; returned_at: bigint; deadline: bigint; late_until: bigint; disputed: bigint; late_hold: bigint;
+  claims: { item: number; amount: bigint; late: boolean; happened_at: bigint }[];
+}
+interface Thing { host: Addr; name: string; kind: string; items: string[]; rules: { inspect_secs: bigint; decide_secs: bigint; late_secs: bigint; can_pass: boolean }; log_len: number }
+type Role = "caretaker" | "guest" | "mediator" | "vendor";
+
+const fmt = (n: number) => "₦" + n.toLocaleString("en-NG", { maximumFractionDigits: 0 });
+const short = (s: string) => s.slice(0, 4) + "…" + s.slice(-4);
+const clock = (s: number) => `${Math.floor(s / 3600) ? Math.floor(s / 3600) + ":" : ""}${String(Math.floor((s % 3600) / 60)).padStart(Math.floor(s / 3600) ? 2 : 1, "0")}:${String(s % 60).padStart(2, "0")}`;
+const STEPS = ["Offered", "Arrive", "On watch", "Inspect", "Claim", "Done"];
+const stepIndex = (st: number) => (st === 0 ? 1 : st === 1 ? 1 : st === 2 ? 2 : st === 3 ? 3 : st === 4 ? 4 : 5);
+
+function Shots({ items, hashes, faults, mine, onPick, onToggle, uploading }: {
+  items: string[]; hashes: (string | null)[]; faults?: number[]; mine?: (Photo | null)[];
+  onPick?: (i: number) => (e: React.ChangeEvent<HTMLInputElement>) => void; onToggle?: (i: number) => void; uploading?: number | null;
+}) {
+  return (
+    <div className="items">
+      {items.map((it, i) => {
+        const h = mine ? mine[i]?.hash : hashes[i];
+        const src = mine ? mine[i]?.url : h ? photoUrl(h) : null;
+        const f = faults?.includes(i);
+        return (
+          <div className={`item ${f ? "fault" : ""}`} key={it}>
+            <div className="ph">{src ? <img src={src} alt={it} /> : <span>{uploading === i || uploading === -1 ? "Uploading…" : "No photo"}</span>}</div>
+            <div className="meta"><b>{it}</b>
+              {h && <span className="hash">{h}</span>}
+              {onPick && <label className="up">{h ? "Retake" : "Add photo"}<input type="file" accept="image/*" capture="environment" hidden onChange={onPick(i)} /></label>}
+              {onToggle && <label className="flag"><input type="checkbox" checked={!!f} onChange={() => onToggle(i)} /> Already faulty</label>}
+              {!onToggle && f && <span className="flag" style={{ color: "var(--coral)", fontWeight: 700 }}>Marked faulty on arrival</span>}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+export default function StayPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = use(params);
+  const w = useWallet();
+  const me = w.address;
+  const [stay, setStay] = useState<Stay | null>(null);
+  const [thing, setThing] = useState<Thing | null>(null);
+  const [shots, setShots] = useState<(string | null)[][]>([[], [], []]);
+  const [log, setLog] = useState<{ holder: Addr; since: number }[]>([]);
+  const [bal, setBal] = useState<number | null>(null);
+  const [missing, setMissing] = useState(false);
+  const [now, setNow] = useState(() => Math.floor(Date.now() / 1000));
+  const skew = useRef(0);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string; hash?: string | null } | null>(null);
+  const [mine, setMine] = useState<(Photo | null)[]>([]);
+  const [faults, setFaults] = useState<number[]>([]);
+  const [up, setUp] = useState<number | null>(null);
+  const [claimItem, setClaimItem] = useState(0);
+  const [claimAmt, setClaimAmt] = useState(20000);
+  const [award, setAward] = useState(0);
+  const [passTo, setPassTo] = useState("");
+  const [lateAmt, setLateAmt] = useState(10000);
+  const [lateWhen, setLateWhen] = useState("");
+  const [copied, setCopied] = useState(false);
+  const [origin, setOrigin] = useState("");
+  const sid = BigInt(id);
+
+  const load = useCallback(async () => {
+    try {
+      const lt = await ledgerTime();
+      skew.current = lt - Math.floor(Date.now() / 1000);
+      const st = await read<Stay>(WATCH_ID, "get_stay", { stay: sid });
+      const th = await read<Thing>(WATCH_ID, "get_thing", { thing: st.thing });
+      setStay(st); setThing(th);
+      const ph = await Promise.allSettled([0, 1, 2].map((p) => read<unknown[]>(WATCH_ID, "get_photos", { stay: sid, phase: p })));
+      setShots(ph.map((r) => (r.status === "fulfilled" ? r.value.map(hexOf) : th.items.map(() => null))));
+      const n = Number(th.log_len);
+      const entries = await Promise.all(Array.from({ length: n }, (_, i) => read<{ holder: Addr; since: bigint }>(WATCH_ID, "get_log", { thing: st.thing, index: i })));
+      setLog(entries.map((e) => ({ holder: e.holder, since: Number(e.since) })));
+    } catch (e) {
+      if (e instanceof WatchError && e.code === 1) setMissing(true); else console.warn(e);
+    }
+  }, [sid]);
+  const loadBal = useCallback(async () => {
+    if (!me) return setBal(null);
+    try { setBal(toNaira(await read<bigint>(NAIRA_ID, "balance", { id: me }))); } catch { setBal(0); }
+  }, [me]);
+
+  useEffect(() => { setOrigin(window.location.origin); load(); const i = setInterval(load, 5000); return () => clearInterval(i); }, [load]);
+  useEffect(() => { loadBal(); const i = setInterval(loadBal, 8000); return () => clearInterval(i); }, [loadBal]);
+  useEffect(() => { const i = setInterval(() => setNow(Math.floor(Date.now() / 1000) + skew.current), 1000); return () => clearInterval(i); }, []);
+  useEffect(() => { if (me) fund(me).catch(() => {}); }, [me]);
+  useEffect(() => { if (thing && mine.length !== thing.items.length) setMine(thing.items.map(() => null)); }, [thing, mine.length]);
+  useEffect(() => { if (stay) setAward(toNaira(stay.disputed)); }, [stay?.disputed]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (missing) return <main className="wrap trymain"><h1>No stay #{id}</h1><p className="lede">This link does not match any stay on the contract. Check the link, or <a href="/start">start a new stay</a>.</p></main>;
+  if (!stay || !thing) return <main className="wrap trymain"><h1>Loading stay #{id}…</h1><p className="lede">Reading it from Stellar testnet.</p></main>;
+
+  const step = Number(stay.step);
+  const deposit = toNaira(stay.terms.deposit);
+  const deadline = Number(stay.deadline);
+  const left = Math.max(0, deadline - now);
+  const lateLeft = Math.max(0, Number(stay.late_until) - now);
+  const roles: Record<string, Role> = { [thing.host]: "caretaker", [stay.terms.guest]: "guest", [stay.terms.mediator]: "mediator" };
+  const nameOf = (a: Addr) => roles[a] ?? "vendor";
+  const myRole: Role | null = !me ? null : roles[me] ?? (me === stay.holder || me === stay.next_holder ? "vendor" : null);
+  const holderNow = log.length ? log[log.length - 1].holder : thing.host;
+  const link = `${origin}/stay/${id}`;
+
+  const run = async (label: string, fn: () => Promise<{ text: string; hash?: string | null }>) => {
+    setBusy(label); setMsg(null);
+    try { const r = await fn(); setMsg({ ok: true, ...r }); }
+    catch (e) { setMsg({ ok: false, text: (e as Error).message }); }
+    finally { setBusy(null); for (const ms of [0, 2500, 6000]) setTimeout(() => { load(); loadBal(); }, ms); }
+  };
+  const sg = () => walletSigner(me!);
+  const hashes = (ps: (Photo | null)[]) => ps.map((p) => Buffer.from(p!.hash, "hex"));
+  const pick = (i: number) => async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0]; if (!f) return; setUp(i);
+    try { const p = await fromFile(f); setMine((a) => a.map((x, j) => (j === i ? p : x))); } catch (er) { setMsg({ ok: false, text: (er as Error).message }); } finally { setUp(null); }
+  };
+  const samples = (label: string) => async () => {
+    setUp(-1);
+    try { setMine(await Promise.all(thing.items.map((it, i) => sample(it, label, label === "On arrival" && faults.includes(i))))); } catch (er) { setMsg({ ok: false, text: (er as Error).message }); } finally { setUp(null); }
+  };
+  const allMine = mine.length > 0 && mine.every(Boolean);
+  const evidence = async (s: string) => sha256(new TextEncoder().encode(s).buffer as ArrayBuffer);
+
+  const getNaira = () => run("Getting test naira", async () => {
+    const k = Keypair.random(); await fund(k.publicKey());
+    const r = await call(NAIRA_ID, k, "mint", { to: me, amount: toKobo(deposit) });
+    return { text: `Got ${fmt(deposit)} in test naira`, hash: r.hash };
+  });
+  const accept = () => run("Paying (approve in your wallet)", async () => {
+    const r = await call(WATCH_ID, sg(), "accept", { stay: sid, photos: hashes(mine), faults });
+    setMine(thing.items.map(() => null));
+    return { text: faults.length ? `You paid ${fmt(deposit)} and marked ${faults.length} item(s) faulty. The caretaker must agree.` : `You paid ${fmt(deposit)}. It is on your watch now.`, hash: r.hash };
+  });
+  const agreeFaults = () => run("Agreeing (approve in your wallet)", async () => ({ text: "You agreed. It is on the guest's watch now.", hash: (await call(WATCH_ID, sg(), "agree_faults", { stay: sid })).hash }));
+  const handBack = () => run("Handing back (approve in your wallet)", async () => {
+    const r = await call(WATCH_ID, sg(), "hand_back", { stay: sid, photos: hashes(mine) });
+    setMine(thing.items.map(() => null));
+    return { text: "Handed back. The caretaker's inspection clock has started.", hash: r.hash };
+  });
+  const passOn = () => run("Passing on (approve in your wallet)", async () => ({ text: "Invited. They become responsible once they sign.", hash: (await call(WATCH_ID, sg(), "pass_on", { stay: sid, to: passTo.trim() })).hash }));
+  const takeOver = () => run("Taking over (approve in your wallet)", async () => ({ text: "You signed. It is on your watch now.", hash: (await call(WATCH_ID, sg(), "take_over", { stay: sid })).hash }));
+  const acceptBack = () => run("Accepting (approve in your wallet)", async () => ({ text: "Accepted. It is back on your watch and the guest has the deposit back.", hash: (await call(WATCH_ID, sg(), "accept_back", { stay: sid })).hash }));
+  const claim = () => run("Claiming (approve in your wallet)", async () => {
+    const ev = shots[2][claimItem] ? Buffer.from(shots[2][claimItem]!, "hex") : await evidence(`claim ${id} ${claimItem} ${Date.now()}`);
+    const r = await call(WATCH_ID, sg(), "claim", { stay: sid, damage: [{ item: claimItem, amount: toKobo(claimAmt), evidence: ev }] });
+    return { text: `Claimed ${fmt(claimAmt)} for the ${thing.items[claimItem].toLowerCase()}. The rest went back to the guest.`, hash: r.hash };
+  });
+  const lateTry = () => run("Trying a claim", async () => {
+    await call(WATCH_ID, sg(), "claim", { stay: sid, damage: [{ item: 0, amount: toKobo(Math.min(10000, deposit)), evidence: await evidence("late " + Date.now()) }] });
+    return { text: "Accepted" };
+  });
+  const agreeClaim = () => run("Agreeing (approve in your wallet)", async () => ({ text: "You agreed. The caretaker was paid from your deposit.", hash: (await call(WATCH_ID, sg(), "agree_claim", { stay: sid })).hash }));
+  const decide = () => run("Deciding (approve in your wallet)", async () => ({ text: `You awarded the caretaker ${fmt(award)}. The rest went to the guest.`, hash: (await call(WATCH_ID, sg(), "decide", { stay: sid, award: toKobo(award) })).hash }));
+  const claimLate = () => run("Sending the bill (approve in your wallet)", async () => {
+    const at = lateWhen ? Math.floor(new Date(lateWhen).getTime() / 1000) : Number(stay.started_at) + 1;
+    const r = await call(WATCH_ID, sg(), "claim_late", { stay: sid, amount: toKobo(lateAmt), happened_at: BigInt(at), evidence: await evidence(`fine ${id} ${Date.now()}`) });
+    return { text: "Late bill accepted. The guest can agree or the mediator decides.", hash: r.hash };
+  });
+  const settle = () => run("Settling (approve in your wallet)", async () => ({ text: "Settled. The money went where the rules say.", hash: (await call(WATCH_ID, sg(), "settle", { stay: sid })).hash }));
+
+  const Act = ({ label, onClick, disabled, kind }: { label: string; onClick: () => void; disabled?: boolean; kind?: string }) => (
+    <button className={`btn ${kind ?? ""}`} disabled={!!busy || disabled} onClick={onClick}>{label}</button>
+  );
+  const isHolder = me === stay.holder;
+  const totalClaim = stay.claims.reduce((a, c) => a + toNaira(c.amount), 0);
+
+  // ---- what this person can do now
+  let panel: React.ReactNode = null;
+  let status = "";
+  if (step === 0) {
+    status = "Waiting for the guest to check every item and pay the deposit.";
+    if (myRole === "guest") panel = (
+      <>
+        <h3>Check every item and pay</h3>
+        <p className="dim">Compare each item with the caretaker&apos;s photo on the left, take your own, and tick anything already faulty so it can never be blamed on you.</p>
+        {bal !== null && bal < deposit && (
+          <div className="note warn">You have {fmt(bal)} in test naira and the deposit is {fmt(deposit)}. <button className="btn small key" onClick={getNaira} disabled={!!busy} style={{ marginLeft: 8 }}>Get test naira</button></div>
+        )}
+        <Shots items={thing.items} hashes={[]} mine={mine} onPick={pick} onToggle={(i) => setFaults((f) => (f.includes(i) ? f.filter((x) => x !== i) : [...f, i]))} faults={faults} uploading={up} />
+        <div className="row"><button className="btn ghost small" onClick={samples("On arrival")} disabled={up !== null}>Use sample photos</button>
+          <Act label={`Pay ${fmt(deposit)} and take it`} onClick={accept} disabled={!allMine || (bal ?? 0) < deposit} /></div>
+      </>
+    );
+  } else if (step === 1) {
+    status = "The guest marked items as already faulty. Waiting for the caretaker to agree.";
+    if (myRole === "caretaker") panel = (<><h3>The guest marked {stay.faults.length} item(s) faulty</h3><p className="dim">Look at their arrival photos. Once you agree, those items can never be claimed for.</p><div className="row" style={{ marginTop: 12 }}><Act label="Agree to these faults" onClick={agreeFaults} /></div></>);
+  } else if (step === 2) {
+    status = `On the ${nameOf(stay.holder)}'s watch. Anything that happens now is their responsibility.`;
+    if (stay.next_holder && me === stay.next_holder) panel = (<><h3>You have been asked to take over</h3><p className="dim">Once you sign, anything that happens is on your watch until you hand back.</p><div className="row" style={{ marginTop: 12 }}><Act label="Sign and take over" onClick={takeOver} /></div></>);
+    else if (isHolder) panel = (
+      <>
+        <h3>Check out</h3>
+        <p className="dim">Photograph every item as you leave it. The caretaker can only claim for what these photos and the inspection show.</p>
+        <Shots items={thing.items} hashes={[]} mine={mine} onPick={pick} uploading={up} />
+        <div className="row"><button className="btn ghost small" onClick={samples("At checkout")} disabled={up !== null}>Use sample photos</button><Act label="Hand back" onClick={handBack} disabled={!allMine} /></div>
+        {thing.rules.can_pass && !stay.next_holder && (
+          <div style={{ marginTop: 18 }}><p className="dim" style={{ marginBottom: 8 }}>Or pass it to a vendor, who signs to become responsible:</p>
+            <div className="row"><input className="addr" style={{ flex: "1 1 260px" }} placeholder="Vendor's wallet address (G…)" value={passTo} onChange={(e) => setPassTo(e.target.value)} /><Act label="Invite vendor" onClick={passOn} kind="ghost" disabled={!passTo.trim()} /></div></div>
+        )}
+      </>
+    );
+  } else if (step === 3) {
+    status = left > 0 ? "Handed back. The caretaker is inspecting. Silence counts as accepted." : "Inspection time is over. It is back on the caretaker's watch.";
+    if (myRole === "caretaker" && left > 0) panel = (
+      <>
+        <h3>Inspect before the clock runs out</h3>
+        <p className="dim">Compare the guest&apos;s checkout photos with yours. Claim everything in one go. Only the amount you claim is held.</p>
+        <div className="row" style={{ marginTop: 12 }}><Act label="All good, accept it back" onClick={acceptBack} /></div>
+        <div className="row" style={{ marginTop: 12 }}>
+          <select value={claimItem} onChange={(e) => setClaimItem(Number(e.target.value))}>{thing.items.map((it, i) => <option key={it} value={i} disabled={stay.faults.includes(i)}>{it}{stay.faults.includes(i) ? " (already faulty)" : ""}</option>)}</select>
+          <input type="number" value={claimAmt} min={1} max={deposit} onChange={(e) => setClaimAmt(Number(e.target.value))} style={{ width: 130 }} />
+          <Act label={`Claim ${fmt(claimAmt)}`} onClick={claim} kind="bad" />
+        </div>
+      </>
+    );
+    else if (left === 0 && me) panel = (<><h3>Time is up</h3><p className="dim">Anyone can settle now. The full deposit goes back to the guest.</p><div className="row" style={{ marginTop: 12 }}><Act label="Settle and release the deposit" onClick={settle} /></div></>);
+  } else if (step === 4) {
+    status = left > 0 ? `The caretaker claimed ${fmt(toNaira(stay.disputed))}. Only that is held. The guest can agree, or the mediator decides.` : "No decision in time, so the held amount goes back to the guest.";
+    if (left === 0 && me) panel = (<><h3>Time is up</h3><p className="dim">Nobody decided, so anyone can settle and the held money goes back to the guest.</p><div className="row" style={{ marginTop: 12 }}><Act label="Settle" onClick={settle} /></div></>);
+    else if (myRole === "guest") panel = (<><h3>The caretaker claimed {fmt(toNaira(stay.disputed))}</h3><p className="dim">If it is fair, agree and it is paid from your deposit. If not, do nothing and the mediator decides. If nobody acts before the deadline, you get it back.</p><div className="row" style={{ marginTop: 12 }}><Act label="Agree to pay it" onClick={agreeClaim} /></div></>);
+    else if (myRole === "mediator") panel = (<><h3>You decide this claim</h3><p className="dim">Look at the caretaker&apos;s photo and the guest&apos;s checkout photo of the item. Award anything from ₦0 to {fmt(toNaira(stay.disputed))}.</p><div className="row" style={{ marginTop: 12 }}><input type="number" value={award} min={0} max={toNaira(stay.disputed)} onChange={(e) => setAward(Number(e.target.value))} style={{ width: 140 }} /><Act label={`Award ${fmt(award)} to the caretaker`} onClick={decide} /></div></>);
+  } else if (step === 5) {
+    status = lateLeft > 0 ? `Back with the caretaker. ${fmt(toNaira(stay.late_hold))} is kept back for late bills dated during the hire.` : "The late-bill window is over.";
+    if (lateLeft === 0 && me) panel = (<><h3>Late-bill window closed</h3><div className="row" style={{ marginTop: 12 }}><Act label="Settle and release the rest" onClick={settle} /></div></>);
+    else if (myRole === "caretaker") panel = (<><h3>A bill arrived later?</h3><p className="dim">A traffic fine or toll counts only if it is dated while the guest had it. Anything dated after the return is refused.</p><div className="row" style={{ marginTop: 12 }}><input type="datetime-local" value={lateWhen} onChange={(e) => setLateWhen(e.target.value)} className="addr" style={{ width: 230 }} /><input type="number" value={lateAmt} onChange={(e) => setLateAmt(Number(e.target.value))} style={{ width: 120 }} /><Act label="Send late bill" onClick={claimLate} kind="bad" /></div></>);
+  } else if (step === 6) {
+    status = "Closed. It is on the caretaker's watch, and every naira has gone where the rules say.";
+    if (myRole === "caretaker") panel = (<><h3>Something broke after the guest left?</h3><p className="dim">Try to claim for it. The contract refuses, because it was on your watch.</p><div className="row" style={{ marginTop: 12 }}><Act label={`Claim for the ${thing.items[0].toLowerCase()} now`} onClick={lateTry} kind="bad" /></div></>);
+  } else {
+    status = "This offer was cancelled.";
+  }
+
+  const roleNote = !me ? "Connect your wallet to see what you can do." : !myRole ? "This wallet is not part of this stay. You can watch, but not act." : !panel ? "Nothing for you to do right now. This page updates by itself." : null;
+
+  return (
+    <main className="wrap trymain">
+      <h1>{thing.name}</h1>
+      <p className="lede">Stay #{id}. Deposit {fmt(deposit)} in test naira. {status}</p>
+      <div className="stepper" aria-label="Progress">
+        {STEPS.map((x, i) => { const at = step >= 6 ? 6 : stepIndex(step); return <div key={x} className={i < at ? "done" : i === at ? "now" : ""}>{x}</div>; })}
+      </div>
+
+      <div className="trygrid">
+        <div>
+          <div className={`card stepcard ${me ? "done" : "now"}`}>
+            <div className="stephead"><h3>{me && myRole ? `You are the ${myRole}` : "Who are you in this stay?"}</h3>{myRole && <span className="who"><span className={`av ${myRole}`}>{myRole[0].toUpperCase()}</span>{myRole}</span>}</div>
+            <WalletPanel w={w} />
+            {me && bal !== null && <p className="faint" style={{ fontSize: 13, marginTop: 10 }}>Your test naira: {fmt(bal)}</p>}
+          </div>
+
+          {(panel || roleNote) && (
+            <div className="card stepcard now">
+              {panel ?? <p className="dim">{roleNote}</p>}
+              {busy && <div className="note info"><span className="warm"><span className="spin" style={{ borderColor: "rgba(14,18,64,.2)", borderTopColor: "var(--ink)" }} />{busy}</span></div>}
+              {msg && <div className={`note ${msg.ok ? "info" : "bad"}`}>{msg.ok ? msg.text : `Refused: ${msg.text}`}{msg.hash && <> <a href={`${EXPLORER}/tx/${msg.hash}`} target="_blank" rel="noreferrer">View transaction</a></>}</div>}
+            </div>
+          )}
+
+          {(step === 3 || step === 4) && (
+            <div className="card stepcard now">
+              <div className="stephead"><h3>{step === 3 ? "Inspection clock" : "Decision clock"}</h3></div>
+              <div className="countdown">{clock(left)}</div>
+              <div className="bar"><i style={{ width: `${Math.min(100, (left / Number(step === 3 ? thing.rules.inspect_secs : thing.rules.decide_secs)) * 100)}%` }} /></div>
+            </div>
+          )}
+
+          <div className="card stepcard">
+            <div className="stephead"><h3>Photos on record</h3></div>
+            <p className="dim">Each photo&apos;s fingerprint is on-chain, so nobody can swap one later.</p>
+            {[["Caretaker, before arrival", 0], ["Guest, on arrival", 1], ["At checkout", 2]].map(([label, p]) =>
+              shots[p as number].some(Boolean) ? <div key={label}><h4 style={{ margin: "18px 0 0", font: "700 16px var(--display)" }}>{label}</h4><Shots items={thing.items} hashes={shots[p as number]} faults={p === 0 ? undefined : stay.faults} /></div> : null)}
+          </div>
+        </div>
+
+        <aside className="side">
+          <div className="card watchnow">
+            <span className="faint" style={{ fontSize: 13, fontWeight: 600 }}>Whose watch is it now?</span>
+            <div className="big" style={{ textTransform: "capitalize" }}><span className={`av ${nameOf(holderNow)}`}>{nameOf(holderNow)[0].toUpperCase()}</span>{nameOf(holderNow)}</div>
+            <span className="dim" style={{ fontSize: 14 }}>{short(holderNow)}</span>
+          </div>
+          <div className="card">
+            <h3>Share this stay</h3>
+            <p className="dim" style={{ fontSize: 14, margin: "6px 0 12px" }}>Send this link to the guest and the mediator. Each opens it and connects their own wallet.</p>
+            <div className="share"><span>{link}</span><button className="btn small" onClick={async () => { await navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 1500); }}>{copied ? "Copied" : "Copy"}</button></div>
+            <a className="btn ghost small" style={{ marginTop: 10 }} target="_blank" rel="noreferrer" href={`https://wa.me/?text=${encodeURIComponent(`Our handover for ${thing.name} is on On Whose Watch. Open this and connect your Stellar wallet (Testnet): ${link}`)}`}>Send on WhatsApp</a>
+          </div>
+          <div className="card">
+            <h3>People</h3>
+            <div className="history">
+              {([["caretaker", thing.host], ["guest", stay.terms.guest], ["mediator", stay.terms.mediator]] as [Role, Addr][]).map(([r, a]) => (
+                <div key={r}><span className={`av ${r}`}>{r[0].toUpperCase()}</span>{r}{a === me && " (you)"}<small className="mono">{short(a)}</small></div>
+              ))}
+            </div>
+          </div>
+          <div className="card">
+            <h3>Watch history</h3>
+            <div className="history">
+              {log.map((e, i) => <div key={i}><span className={`av ${nameOf(e.holder)}`}>{nameOf(e.holder)[0].toUpperCase()}</span>{nameOf(e.holder)}<small>from {new Date(e.since * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</small></div>)}
+            </div>
+            {totalClaim > 0 && <p className="faint" style={{ fontSize: 13, marginTop: 10 }}>Claimed so far: {fmt(totalClaim)}</p>}
+          </div>
+          <p className="faint" style={{ fontSize: 12 }}>Contract <a href={`${EXPLORER}/contract/${WATCH_ID}`} target="_blank" rel="noreferrer" className="mono">{short(WATCH_ID)}</a>. Testnet only.</p>
+        </aside>
+      </div>
+    </main>
+  );
+}

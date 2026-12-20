@@ -151,3 +151,17 @@ export async function ledgerTime(): Promise<number> {
 export async function sha256(data: ArrayBuffer): Promise<Buffer> {
   return Buffer.from(await crypto.subtle.digest("SHA-256", data));
 }
+
+const readers = new Map<string, Promise<contract.Client>>();
+/** Reads a contract without any account, so anyone can view a stay before connecting a wallet. */
+export async function read<T = unknown>(id: string, method: string, args: Record<string, unknown> = {}): Promise<T> {
+  if (!readers.has(id)) readers.set(id, contract.Client.from({ contractId: id, errorTypes: ERROR_TYPES, rpcUrl: RPC_URL, networkPassphrase: NETWORK }));
+  const c = (await readers.get(id)!) as unknown as Record<string, Fn>;
+  const tx = await c[method](args);
+  const r = tx.result as { isErr?: () => boolean; unwrap?: () => T; unwrapErr?: () => unknown };
+  if (r && typeof r.isErr === "function") {
+    if (r.isErr()) { const code = errCode(r.unwrapErr!()); throw new WatchError(code, code ? ERRORS[code] ?? `Contract error ${code}` : "Not found"); }
+    return r.unwrap!();
+  }
+  return r as T;
+}
