@@ -49,6 +49,9 @@ function errCode(e: unknown): number | null {
   return m ? Number(m[1]) : null;
 }
 
+/** Lets the SDK report a contract error as its number. */
+const ERROR_TYPES = Object.fromEntries(Object.keys(ERRORS).map((k) => [Number(k), { message: `Error(Contract, #${k})` }]));
+
 export class WatchError extends Error {
   constructor(public code: number | null, message: string) {
     super(message);
@@ -69,7 +72,7 @@ function client(id: string, kp: Keypair) {
     const signer = contract.basicNodeSigner(kp, NETWORK);
     cache.set(
       key,
-      contract.Client.from({ contractId: id, rpcUrl: RPC_URL, networkPassphrase: NETWORK, publicKey: kp.publicKey(), ...signer }),
+      contract.Client.from({ contractId: id, errorTypes: ERROR_TYPES, rpcUrl: RPC_URL, networkPassphrase: NETWORK, publicKey: kp.publicKey(), ...signer }),
     );
   }
   return cache.get(key)!;

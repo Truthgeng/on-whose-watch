@@ -152,15 +152,21 @@ export default function Try() {
       const lt = await ledgerTime();
       skew.current = lt - Math.floor(Date.now() / 1000);
       const b: Record<string, number> = {};
-      for (const r of ["guest", "caretaker"] as Role[]) {
-        const a = addr[r]; if (!a) continue;
-        b[r] = toNaira((await call<bigint>(NAIRA_ID, g, "balance", { id: a }, false)).value);
-      }
-      b.held = toNaira((await call<bigint>(NAIRA_ID, g, "balance", { id: WATCH_ID }, false)).value);
+      const who = (["guest", "caretaker"] as Role[]).filter((r) => addr[r]);
+      const vals = await Promise.all([
+        ...who.map((r) => call<bigint>(NAIRA_ID, g, "balance", { id: addr[r] }, false)),
+        call<bigint>(NAIRA_ID, g, "balance", { id: WATCH_ID }, false),
+      ]);
+      who.forEach((r, i) => (b[r] = toNaira(vals[i].value)));
+      b.held = toNaira(vals[who.length].value);
       setBal(b);
       const { stay: sid, thing: tid } = live.current;
-      if (sid) setStay((await call<Record<string, unknown>>(WATCH_ID, g, "get_stay", { stay: BigInt(sid) }, false)).value);
-      if (tid) setHolder((await call<string>(WATCH_ID, g, "who_at", { thing: BigInt(tid), at: BigInt(lt) }, false)).value);
+      const [st, h] = await Promise.all([
+        sid ? call<Record<string, unknown>>(WATCH_ID, g, "get_stay", { stay: BigInt(sid) }, false) : null,
+        tid ? call<string>(WATCH_ID, g, "who_at", { thing: BigInt(tid), at: BigInt(lt) }, false) : null,
+      ]);
+      if (st) setStay(st.value);
+      if (h) setHolder(h.value);
     } catch (e) { console.warn(e); }
   }, [kp, addr]);
   useEffect(() => { refresh(); }, [refresh, s.stay, s.thing]);
