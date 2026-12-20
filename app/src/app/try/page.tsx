@@ -170,7 +170,7 @@ export default function Try() {
     setBusy(label);
     try { return await fn(); }
     catch (e) { log(e instanceof WatchError ? e.message : String(e), null, "err"); throw e; }
-    finally { setBusy(null); setTimeout(refresh, 0); }
+    finally { setBusy(null); for (const ms of [0, 2500, 6000]) setTimeout(refresh, ms); }
   }
 
   // ------------------------------------------------------------------ actions
