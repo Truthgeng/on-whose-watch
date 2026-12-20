@@ -3,7 +3,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Keypair } from "@stellar/stellar-sdk";
 import { Buffer } from "buffer";
 import { TEMPLATES, type Kind } from "@/lib/templates";
-import { NAIRA_ID, WATCH_ID, EXPLORER, WatchError, call, fund, ledgerTime, sha256, toKobo, toNaira } from "@/lib/watch";
+import { NAIRA_ID, WATCH_ID, EXPLORER, WatchError, call, fund, ledgerTime, sha256, toKobo, toNaira, type Signer } from "@/lib/watch";
+import { connect, disconnect, onTestnet, walletSigner } from "@/lib/wallet";
 
 type Role = "caretaker" | "guest" | "mediator" | "vendor";
 type Phase = "before" | "arrival" | "return";
@@ -18,6 +19,8 @@ interface Saved {
   faults: number[];
   feed: FeedRow[];
   returnedAt?: number;
+  /** Guest's own wallet address, when they play the guest with a real wallet. */
+  wallet?: string;
 }
 const STEP = ["Offered", "Faults marked", "On the guest's watch", "Inspecting", "Claim open", "Late bills window", "Closed", "Cancelled"];
 const STORE = "oww-demo-v1";
@@ -131,8 +134,12 @@ export default function Try() {
   const addr = useMemo(() => {
     const o: Partial<Record<Role, string>> = {};
     for (const r of ["caretaker", "guest", "mediator", "vendor"] as Role[]) o[r] = s.keys[r] ? Keypair.fromSecret(s.keys[r]!).publicKey() : undefined;
+    if (s.wallet) o.guest = s.wallet;
     return o;
-  }, [s.keys]);
+  }, [s.keys, s.wallet]);
+  /** Who signs for the guest: their own wallet if connected, else the key in this browser. */
+  const guest = useCallback((): Signer | Keypair => (s.wallet ? walletSigner(s.wallet) : kp("guest")!), [s.wallet, kp]);
+  const [walletNote, setWalletNote] = useState<string | null>(null);
   const nameOf = (a?: string | null) => (Object.entries(addr).find(([, v]) => v === a)?.[0] ?? (a ? short(a) : "nobody"));
 
   useEffect(() => {
@@ -146,7 +153,7 @@ export default function Try() {
     setS((p) => ({ ...p, feed: [{ t: Date.now(), text, hash, kind }, ...p.feed].slice(0, 40) }));
 
   const refresh = useCallback(async () => {
-    const g = kp("guest");
+    const g = kp("caretaker");
     if (!g) return;
     try {
       const lt = await ledgerTime();
@@ -181,12 +188,18 @@ export default function Try() {
 
   // ------------------------------------------------------------------ actions
   const setup = () => run("Creating test accounts", async () => {
-    const roles: Role[] = t.rules.can_pass ? ["caretaker", "guest", "mediator", "vendor"] : ["caretaker", "guest", "mediator"];
+    const wallet = s.wallet;
+    const all: Role[] = t.rules.can_pass ? ["caretaker", "guest", "mediator", "vendor"] : ["caretaker", "guest", "mediator"];
+    const roles = all
+      .filter((r) => !(wallet && r === "guest"));
     const keys: Partial<Record<Role, string>> = {};
-    for (const r of roles) { const k = Keypair.random(); await fund(k.publicKey()); keys[r] = k.secret(); }
-    const g = Keypair.fromSecret(keys.guest!);
-    const m = await call(NAIRA_ID, g, "mint", { to: g.publicKey(), amount: toKobo(t.deposit) });
-    setS((p) => ({ ...blank(p.kind), keys, feed: [{ t: Date.now(), text: `Guest got ${fmt(t.deposit)} in test naira`, hash: m.hash }, { t: Date.now(), text: `Made ${roles.length} throwaway testnet accounts: ${roles.join(", ")}` }] }));
+    await Promise.all(roles.map(async (r) => { const k = Keypair.random(); await fund(k.publicKey()); keys[r] = k.secret(); }));
+    if (wallet) await fund(wallet); // free test XLM for fees; a funded wallet is left as it is
+    const to = wallet ?? Keypair.fromSecret(keys.guest!).publicKey();
+    // Test Naira needs no approval to mint, so the caretaker's key pays the fee and the guest's wallet never pops up.
+    const m = await call(NAIRA_ID, Keypair.fromSecret(keys.caretaker!), "mint", { to, amount: toKobo(t.deposit) });
+    const made = `Made ${roles.length} throwaway testnet accounts: ${roles.join(", ")}${wallet ? `. The guest is your wallet ${short(wallet)}` : ""}`;
+    setS((p) => ({ ...blank(p.kind), wallet, keys, feed: [{ t: Date.now(), text: `Guest got ${fmt(t.deposit)} in test naira`, hash: m.hash }, { t: Date.now(), text: made }] }));
   });
 
   const offer = () => run("Listing and offering", async () => {
@@ -207,7 +220,7 @@ export default function Try() {
   });
 
   const accept = () => run("Accepting", async () => {
-    const r = await call(WATCH_ID, kp("guest")!, "accept", {
+    const r = await call(WATCH_ID, guest(), "accept", {
       stay: BigInt(s.stay!), photos: s.shots.arrival.map((x) => Buffer.from(x!.hash, "hex")), faults: s.faults,
     });
     log(s.faults.length ? `Guest paid ${fmt(t.deposit)} and marked ${s.faults.length} item(s) already faulty` : `Guest checked every item and paid ${fmt(t.deposit)}. The watch is theirs.`, r.hash, "ok");
@@ -217,14 +230,14 @@ export default function Try() {
     log("Caretaker agreed to the faults. The watch is the guest's.", r.hash, "ok");
   });
   const passOn = () => run("Passing to vendor", async () => {
-    const a = await call(WATCH_ID, kp("guest")!, "pass_on", { stay: BigInt(s.stay!), to: addr.vendor });
+    const a = await call(WATCH_ID, guest(), "pass_on", { stay: BigInt(s.stay!), to: addr.vendor });
     log("Planner invited the vendor to take over", a.hash);
     const b = await call(WATCH_ID, kp("vendor")!, "take_over", { stay: BigInt(s.stay!) });
     log("Vendor signed. The watch is the vendor's now.", b.hash, "ok");
   });
   const handBack = () => run("Handing back", async () => {
-    const who = holder === addr.vendor ? "vendor" : "guest";
-    const r = await call(WATCH_ID, kp(who)!, "hand_back", { stay: BigInt(s.stay!), photos: s.shots.return.map((x) => Buffer.from(x!.hash, "hex")) });
+    const signer = holder && holder === addr.vendor ? kp("vendor")! : guest();
+    const r = await call(WATCH_ID, signer, "hand_back", { stay: BigInt(s.stay!), photos: s.shots.return.map((x) => Buffer.from(x!.hash, "hex")) });
     log(`Handed back with a photo of every item. Inspection clock started (${t.real.inspect} in real life).`, r.hash, "ok");
   });
   const acceptBack = () => run("Accepting the return", async () => {
@@ -240,12 +253,12 @@ export default function Try() {
     log(`Caretaker claimed ${fmt(claimAmt)} for the ${t.items[claimItem].toLowerCase()}. The rest went back to the guest.`, r.hash, "ok");
   });
   const settle = () => run("Settling", async () => {
-    const r = await call(WATCH_ID, kp("guest")!, "settle", { stay: BigInt(s.stay!) });
+    const r = await call(WATCH_ID, kp("caretaker")!, "settle", { stay: BigInt(s.stay!) });
     log("Time ran out, so the money went back to the guest.", r.hash, "ok");
     setS((p) => ({ ...p, returnedAt: p.returnedAt ?? Math.floor(Date.now() / 1000) }));
   });
   const agreeClaim = () => run("Agreeing", async () => {
-    const r = await call(WATCH_ID, kp("guest")!, "agree_claim", { stay: BigInt(s.stay!) });
+    const r = await call(WATCH_ID, guest(), "agree_claim", { stay: BigInt(s.stay!) });
     log("Guest agreed. The caretaker was paid from the deposit.", r.hash, "ok");
   });
   const decide = () => run("Deciding", async () => {
@@ -275,8 +288,18 @@ export default function Try() {
     }
   });
 
-  const restart = (kind: Kind = s.kind) => { setS({ ...blank(kind), keys: kind === s.kind || !TEMPLATES[kind].rules.can_pass || s.keys.vendor ? s.keys : {} }); setStay(null); setHolder(null); setVerdict(null); };
-  const switchKind = (k: Kind) => { setS({ ...blank(k) }); setStay(null); setHolder(null); setVerdict(null); setBal({}); };
+  const useWallet = () => run("Connecting wallet", async () => {
+    const address = await connect();
+    const net = await onTestnet();
+    setWalletNote(net === false ? "Your wallet is not on Testnet. Switch it to Testnet, then reconnect." : null);
+    if (net === false) return;
+    setS((p) => ({ ...blank(p.kind), wallet: address }));
+    setStay(null); setHolder(null); setBal({});
+  });
+  const dropWallet = async () => { await disconnect(); setS((p) => ({ ...blank(p.kind) })); setStay(null); setHolder(null); setBal({}); setWalletNote(null); };
+
+  const restart = (kind: Kind = s.kind) => { setS({ ...blank(kind), wallet: s.wallet, keys: kind === s.kind || !TEMPLATES[kind].rules.can_pass || s.keys.vendor ? s.keys : {} }); setStay(null); setHolder(null); setVerdict(null); };
+  const switchKind = (k: Kind) => { setS((p) => ({ ...blank(k), wallet: p.wallet })); setStay(null); setHolder(null); setVerdict(null); setBal({}); };
 
   const pick = (phase: Phase, i: number) => async (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0]; if (!f) return;
@@ -295,7 +318,7 @@ export default function Try() {
   const step = stay ? Number(stay.step) : -1;
   const deadline = stay ? Number(stay.deadline) : 0;
   const left = Math.max(0, deadline - now);
-  const ready = !!s.keys.guest;
+  const ready = !!s.keys.caretaker;
 
   return (
     <main className="wrap">
@@ -312,10 +335,21 @@ export default function Try() {
       <div className="trygrid">
         <div>
           <Card who="caretaker" title="1. Set up" done={ready}>
-            <p className="dim">Makes throwaway testnet accounts in this browser for the caretaker, guest and a mediator they both trust{t.rules.can_pass ? ", plus a vendor" : ""}, and gives the guest {fmt(t.deposit)} in test naira.</p>
+            <p className="dim">Makes throwaway testnet accounts in this browser for the caretaker, {s.wallet ? "" : "guest, "}and a mediator they both trust{t.rules.can_pass ? ", plus a vendor" : ""}, and gives the guest {fmt(t.deposit)} in test naira.</p>
+            <div className="tabs" style={{ marginTop: 14 }}>
+              <button className={`tab ${!s.wallet ? "on" : ""}`} disabled={!!busy || ready} onClick={dropWallet}>Play every role here</button>
+              <button className={`tab ${s.wallet ? "on" : ""}`} disabled={!!busy || ready} onClick={useWallet}>Be the guest with my wallet</button>
+            </div>
+            {s.wallet && (
+              <p className="dim" style={{ fontSize: 14, margin: "8px 0 0" }}>
+                Guest wallet <span className="mono">{short(s.wallet)}</span>. It gets free test XLM for fees and {fmt(t.deposit)} in test naira, and you approve each guest step in your wallet. Keep it on Testnet.
+              </p>
+            )}
+            {!s.wallet && <p className="faint" style={{ fontSize: 13, margin: "8px 0 0" }}>Works with Varial (Freighter), xBull, Lobstr, Albedo, Hana and other Stellar wallets.</p>}
+            {walletNote && <p style={{ color: "var(--bad)", fontSize: 14, margin: "8px 0 0" }}>{walletNote}</p>}
             <div className="row" style={{ marginTop: 14 }}>
               <Act busy={busy} label="Create test accounts" onClick={setup} disabled={ready} />
-              {ready && <button className="btn ghost small" onClick={() => { localStorage.removeItem(STORE); switchKind(s.kind); }}>Start over</button>}
+              {ready && <button className="btn ghost small" onClick={() => { localStorage.removeItem(STORE); setS((p) => ({ ...blank(p.kind), wallet: p.wallet })); setStay(null); setHolder(null); setVerdict(null); setBal({}); }}>Start over</button>}
             </div>
           </Card>
 
@@ -330,7 +364,7 @@ export default function Try() {
           )}
 
           {s.stay && (step === 0 || step === 1 || step >= 2) && (
-            <Card who="guest" title="3. Arrive and check every item" done={step >= 2}>
+            <Card who="guest" title={`3. Arrive and check every item${s.wallet ? " (your wallet signs)" : ""}`} done={step >= 2}>
               <p className="dim">Photograph each item yourself. Tick anything that is already faulty, so it can never be blamed on you.</p>
               <Items {...ip} phase="arrival" editable={step === 0} faults={step === 0} />
               <div className="row" style={{ marginTop: 14 }}>

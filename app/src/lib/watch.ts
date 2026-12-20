@@ -65,14 +65,30 @@ export async function fund(publicKey: string) {
   if (!r.ok && r.status !== 400) throw new Error("Testnet faucet is busy, try again");
 }
 
+/** Anything that can sign for one address: a key kept in this browser, or a real wallet. */
+export interface Signer {
+  publicKey: string;
+  signTransaction: (xdr: string) => Promise<{ signedTxXdr: string; signerAddress?: string }>;
+  signAuthEntry?: (entry: string) => Promise<{ signedAuthEntry: string; signerAddress?: string }>;
+}
+
+function asSigner(k: Keypair | Signer): Signer {
+  if (!(k instanceof Keypair)) return k;
+  const s = contract.basicNodeSigner(k, NETWORK);
+  return { publicKey: k.publicKey(), signTransaction: (x) => s.signTransaction(x), signAuthEntry: (e) => s.signAuthEntry(e) };
+}
+
 const cache = new Map<string, Promise<contract.Client>>();
-function client(id: string, kp: Keypair) {
-  const key = id + kp.publicKey();
+function client(id: string, k: Keypair | Signer) {
+  const sg = asSigner(k);
+  const key = id + sg.publicKey + (k instanceof Keypair ? ":key" : ":wallet");
   if (!cache.has(key)) {
-    const signer = contract.basicNodeSigner(kp, NETWORK);
     cache.set(
       key,
-      contract.Client.from({ contractId: id, errorTypes: ERROR_TYPES, rpcUrl: RPC_URL, networkPassphrase: NETWORK, publicKey: kp.publicKey(), ...signer }),
+      contract.Client.from({
+        contractId: id, errorTypes: ERROR_TYPES, rpcUrl: RPC_URL, networkPassphrase: NETWORK, publicKey: sg.publicKey,
+        signTransaction: sg.signTransaction as never, signAuthEntry: sg.signAuthEntry as never,
+      }),
     );
   }
   return cache.get(key)!;
@@ -93,7 +109,7 @@ export interface Sent<T> {
 /** Calls a contract function. Writes are signed by `kp` and sent; reads are only simulated. */
 export async function call<T = unknown>(
   id: string,
-  kp: Keypair,
+  kp: Keypair | Signer,
   method: string,
   args: Record<string, unknown> = {},
   write = true,
