@@ -6,6 +6,7 @@ const display = Bricolage_Grotesque({ subsets: ["latin"], variable: "--display",
 const body = Figtree({ subsets: ["latin"], variable: "--body" });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://onwhosewatch.vercel.app"),
   title: "On Whose Watch",
   description: "Hand it over. Get it back. A handover layer on Stellar: a host can only claim for what happened on your watch.",
 };
