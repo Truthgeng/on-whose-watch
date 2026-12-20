@@ -4,3 +4,7 @@ node_modules/
 .env*
 .vercel
 test_snapshots/
+app/node_modules/
+app/.next/
+app/next-env.d.ts
+app/tsconfig.tsbuildinfo
