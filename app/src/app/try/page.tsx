@@ -161,12 +161,12 @@ export default function Try() {
       b.held = toNaira(vals[who.length].value);
       setBal(b);
       const { stay: sid, thing: tid } = live.current;
-      const [st, h] = await Promise.all([
-        sid ? call<Record<string, unknown>>(WATCH_ID, g, "get_stay", { stay: BigInt(sid) }, false) : null,
-        tid ? call<string>(WATCH_ID, g, "who_at", { thing: BigInt(tid), at: BigInt(lt) }, false) : null,
+      const [st, h] = await Promise.allSettled([
+        sid ? call<Record<string, unknown>>(WATCH_ID, g, "get_stay", { stay: BigInt(sid) }, false) : Promise.reject("none"),
+        tid ? call<string>(WATCH_ID, g, "who_at", { thing: BigInt(tid), at: BigInt(lt - 1) }, false) : Promise.reject("none"),
       ]);
-      if (st) setStay(st.value);
-      if (h) setHolder(h.value);
+      if (st.status === "fulfilled") setStay(st.value.value); else if (sid) console.warn("get_stay", st.reason);
+      if (h.status === "fulfilled") setHolder(h.value.value); else if (tid) console.warn("who_at", h.reason);
     } catch (e) { console.warn(e); }
   }, [kp, addr]);
   useEffect(() => { refresh(); }, [refresh, s.stay, s.thing]);
