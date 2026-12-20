@@ -1,25 +1,35 @@
 import type { Metadata } from "next";
-import { Inter, JetBrains_Mono } from "next/font/google";
+import { Bricolage_Grotesque, Figtree } from "next/font/google";
 import "./globals.css";
 
-const sans = Inter({ subsets: ["latin"], variable: "--sans" });
-const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--mono" });
+const display = Bricolage_Grotesque({ subsets: ["latin"], variable: "--display", weight: ["500", "700", "800"] });
+const body = Figtree({ subsets: ["latin"], variable: "--body" });
 
 export const metadata: Metadata = {
   title: "On Whose Watch",
-  description: "A handover layer on Stellar. A host can only claim for what happened on your watch.",
+  description: "Hand it over. Get it back. A handover layer on Stellar: a host can only claim for what happened on your watch.",
 };
+
+function Tag() {
+  return (
+    <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true">
+      <path d="M6 4h14l6 6v18H6z" fill="#FFD23F" stroke="#0E1240" strokeWidth="2.2" strokeLinejoin="round" />
+      <circle cx="16" cy="11" r="2.6" fill="#0E1240" />
+      <path d="M11 19h10M11 23h7" stroke="#0E1240" strokeWidth="2.2" strokeLinecap="round" />
+    </svg>
+  );
+}
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${sans.variable} ${mono.variable}`}>
+    <html lang="en" className={`${display.variable} ${body.variable}`}>
       <body>
         <nav className="nav">
-          <a href="/" className="brand"><span className="dot" />On Whose Watch</a>
+          <a href="/" className="brand"><Tag />On Whose Watch</a>
           <div className="navr">
-            <span className="pill net">Stellar testnet</span>
-            <a className="btn ghost" href="https://github.com/Truthgeng/on-whose-watch">Code</a>
-            <a className="btn" href="/try">Try a handover</a>
+            <a className="navlink hide-sm" href="/#how">How it works</a>
+            <a className="navlink hide-sm" href="https://github.com/Truthgeng/on-whose-watch">Code</a>
+            <a className="btn" href="/try">Try the demo</a>
           </div>
         </nav>
         {children}

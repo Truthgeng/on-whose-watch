@@ -6,6 +6,9 @@ import { TEMPLATES, type Kind } from "@/lib/templates";
 import { NAIRA_ID, WATCH_ID, EXPLORER, WatchError, call, fund, ledgerTime, sha256, toKobo, toNaira, type Signer } from "@/lib/watch";
 import { connect, disconnect, onTestnet, walletSigner } from "@/lib/wallet";
 
+/** Largest deposit of any template, so one warm-up covers whichever kind is picked. */
+const MAX_DEPOSIT = Math.max(...Object.values(TEMPLATES).map((x) => x.deposit));
+
 type Role = "caretaker" | "guest" | "mediator" | "vendor";
 type Phase = "before" | "arrival" | "return";
 interface Shot { url: string; hash: string }
@@ -47,13 +50,13 @@ async function toShot(blob: Blob): Promise<Shot> {
 async function sampleShot(item: string, phase: Phase, broken: boolean): Promise<Shot> {
   const c = document.createElement("canvas"); c.width = 640; c.height = 480;
   const x = c.getContext("2d")!;
-  const g = x.createLinearGradient(0, 0, 640, 480); g.addColorStop(0, "#1d1f24"); g.addColorStop(1, "#2b2620");
+  const g = x.createLinearGradient(0, 0, 640, 480); g.addColorStop(0, "#2338ff"); g.addColorStop(1, "#0e1240");
   x.fillStyle = g; x.fillRect(0, 0, 640, 480);
-  x.fillStyle = broken ? "#ff6b6b" : "#f2b84b"; x.font = "600 36px Inter, sans-serif"; x.fillText(item, 36, 220);
-  x.fillStyle = "#9a9891"; x.font = "22px Inter, sans-serif";
+  x.fillStyle = broken ? "#ff5a4e" : "#ffd23f"; x.font = "800 38px sans-serif"; x.fillText(item, 36, 220);
+  x.fillStyle = "rgba(255,255,255,.75)"; x.font = "22px sans-serif";
   x.fillText(`${phase === "before" ? "Before arrival" : phase === "arrival" ? "On arrival" : "At checkout"}${broken ? ", damaged" : ""}`, 36, 262);
   x.fillText(new Date().toLocaleString(), 36, 296);
-  x.fillStyle = "#66645f"; x.font = "18px Inter, sans-serif"; x.fillText("Sample photo", 36, 440);
+  x.fillStyle = "rgba(255,255,255,.5)"; x.font = "18px sans-serif"; x.fillText("Sample photo", 36, 440);
   const blob = await new Promise<Blob>((r) => c.toBlob((b) => r(b!), "image/jpeg", 0.8));
   return toShot(blob);
 }
@@ -98,8 +101,8 @@ function Items({ t, s, phase, editable, faults, pick, fill, toggle }: ItemsProps
 
 function Card({ who, title, children, done }: { who: Role; title: string; children: React.ReactNode; done?: boolean }) {
   return (
-    <div className="card stepcard" style={done ? { opacity: 0.55 } : undefined}>
-      <div className="stephead"><h3>{title}</h3><span className={`who ${who}`}>{who}</span></div>
+    <div className={`card stepcard ${done ? "done" : "now"}`}>
+      <div className="stephead"><h3>{title}</h3><span className="who"><span className={`av ${who}`}>{who[0].toUpperCase()}</span>{who}</span></div>
       {children}
     </div>
   );
@@ -140,6 +143,38 @@ export default function Try() {
   /** Who signs for the guest: their own wallet if connected, else the key in this browser. */
   const guest = useCallback((): Signer | Keypair => (s.wallet ? walletSigner(s.wallet) : kp("guest")!), [s.wallet, kp]);
   const [walletNote, setWalletNote] = useState<string | null>(null);
+  /** A wallet that connected but is not on Testnet yet. We watch it and carry on once it switches. */
+  const [needNet, setNeedNet] = useState<string | null>(null);
+  /** Accounts made and funded in the background as soon as the page opens, so setup is near instant. */
+  const warm = useRef<Promise<Partial<Record<Role, string>>> | null>(null);
+  const warmWallet = useRef<{ addr: string; p: Promise<string | null> } | null>(null);
+  const [warmState, setWarmState] = useState<"idle" | "warming" | "ready" | "failed">("idle");
+  const startWarm = useCallback(() => {
+    if (warm.current) return warm.current;
+    setWarmState("warming");
+    warm.current = (async () => {
+      const keys: Partial<Record<Role, string>> = {};
+      await Promise.all((["caretaker", "guest", "mediator", "vendor"] as Role[]).map(async (r) => {
+        const k = Keypair.random(); await fund(k.publicKey()); keys[r] = k.secret();
+      }));
+      await call(NAIRA_ID, Keypair.fromSecret(keys.caretaker!), "mint", { to: Keypair.fromSecret(keys.guest!).publicKey(), amount: toKobo(MAX_DEPOSIT) });
+      return keys;
+    })();
+    warm.current.then(() => setWarmState("ready"), () => { warm.current = null; setWarmState("failed"); });
+    return warm.current;
+  }, []);
+  /** Funds a connected wallet with test XLM and test naira in the background. Returns the mint hash. */
+  const startWalletWarm = useCallback((address: string) => {
+    if (warmWallet.current?.addr === address) return warmWallet.current.p;
+    const p = (async () => {
+      const [keys] = await Promise.all([startWarm(), fund(address)]);
+      const m = await call(NAIRA_ID, Keypair.fromSecret(keys.caretaker!), "mint", { to: address, amount: toKobo(MAX_DEPOSIT) });
+      return m.hash;
+    })();
+    warmWallet.current = { addr: address, p };
+    p.catch(() => { if (warmWallet.current?.p === p) warmWallet.current = null; });
+    return p;
+  }, [startWarm]);
   const nameOf = (a?: string | null) => (Object.entries(addr).find(([, v]) => v === a)?.[0] ?? (a ? short(a) : "nobody"));
 
   useEffect(() => {
@@ -147,6 +182,11 @@ export default function Try() {
     setLoaded(true);
   }, []);
   useEffect(() => { if (loaded) localStorage.setItem(STORE, JSON.stringify(s)); }, [s, loaded]);
+  useEffect(() => {
+    if (!loaded || s.keys.caretaker) return;
+    startWarm();
+    if (s.wallet) startWalletWarm(s.wallet);
+  }, [loaded, s.keys.caretaker, s.wallet, startWarm, startWalletWarm]);
   useEffect(() => { const i = setInterval(() => setNow(Math.floor(Date.now() / 1000) + skew.current), 1000); return () => clearInterval(i); }, []);
 
   const log = (text: string, hash?: string | null, kind?: "ok" | "err") =>
@@ -187,19 +227,16 @@ export default function Try() {
   }
 
   // ------------------------------------------------------------------ actions
-  const setup = () => run("Creating test accounts", async () => {
+  const setup = () => run("Create test accounts", async () => {
     const wallet = s.wallet;
-    const all: Role[] = t.rules.can_pass ? ["caretaker", "guest", "mediator", "vendor"] : ["caretaker", "guest", "mediator"];
-    const roles = all
-      .filter((r) => !(wallet && r === "guest"));
-    const keys: Partial<Record<Role, string>> = {};
-    await Promise.all(roles.map(async (r) => { const k = Keypair.random(); await fund(k.publicKey()); keys[r] = k.secret(); }));
-    if (wallet) await fund(wallet); // free test XLM for fees; a funded wallet is left as it is
-    const to = wallet ?? Keypair.fromSecret(keys.guest!).publicKey();
-    // Test Naira needs no approval to mint, so the caretaker's key pays the fee and the guest's wallet never pops up.
-    const m = await call(NAIRA_ID, Keypair.fromSecret(keys.caretaker!), "mint", { to, amount: toKobo(t.deposit) });
-    const made = `Made ${roles.length} throwaway testnet accounts: ${roles.join(", ")}${wallet ? `. The guest is your wallet ${short(wallet)}` : ""}`;
-    setS((p) => ({ ...blank(p.kind), wallet, keys, feed: [{ t: Date.now(), text: `Guest got ${fmt(t.deposit)} in test naira`, hash: m.hash }, { t: Date.now(), text: made }] }));
+    const roles = (t.rules.can_pass ? ["caretaker", "guest", "mediator", "vendor"] : ["caretaker", "guest", "mediator"]) as Role[];
+    const [keys, walletMint] = await Promise.all([startWarm(), wallet ? startWalletWarm(wallet) : Promise.resolve(null)]);
+    warm.current = null; warmWallet.current = null;
+    const shown = roles.filter((r) => !(wallet && r === "guest"));
+    const made = `Made ${shown.length} throwaway testnet accounts: ${shown.join(", ")}${wallet ? `. The guest is your wallet ${short(wallet)}` : ""}`;
+    const feed: FeedRow[] = [{ t: Date.now(), text: made }];
+    feed.unshift({ t: Date.now(), text: `Guest got ${fmt(MAX_DEPOSIT)} in test naira`, hash: wallet ? walletMint : null });
+    setS((p) => ({ ...blank(p.kind), wallet, keys, feed }));
   });
 
   const offer = () => run("Listing and offering", async () => {
@@ -288,15 +325,28 @@ export default function Try() {
     }
   });
 
+  const adoptWallet = (address: string) => {
+    setNeedNet(null); setWalletNote(null);
+    setS((p) => ({ ...blank(p.kind), wallet: address }));
+    setStay(null); setHolder(null); setBal({});
+    startWalletWarm(address);
+  };
   const useWallet = () => run("Connecting wallet", async () => {
     const address = await connect();
     const net = await onTestnet();
-    setWalletNote(net === false ? "Your wallet is not on Testnet. Switch it to Testnet, then reconnect." : null);
-    if (net === false) return;
-    setS((p) => ({ ...blank(p.kind), wallet: address }));
-    setStay(null); setHolder(null); setBal({});
+    if (net === false) { setNeedNet(address); return; }
+    adoptWallet(address);
   });
-  const dropWallet = async () => { await disconnect(); setS((p) => ({ ...blank(p.kind) })); setStay(null); setHolder(null); setBal({}); setWalletNote(null); };
+  // While the wallet is on the wrong network, check every 2 seconds and carry on by itself once it is on Testnet.
+  useEffect(() => {
+    if (!needNet) return;
+    let stop = false;
+    const tick = async () => { if (!stop && (await onTestnet()) === true) adoptWallet(needNet); };
+    const i = setInterval(tick, 2000);
+    return () => { stop = true; clearInterval(i); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [needNet]);
+  const dropWallet = async () => { await disconnect(); setNeedNet(null); setS((p) => ({ ...blank(p.kind) })); setStay(null); setHolder(null); setBal({}); setWalletNote(null); };
 
   const restart = (kind: Kind = s.kind) => { setS({ ...blank(kind), wallet: s.wallet, keys: kind === s.kind || !TEMPLATES[kind].rules.can_pass || s.keys.vendor ? s.keys : {} }); setStay(null); setHolder(null); setVerdict(null); };
   const switchKind = (k: Kind) => { setS((p) => ({ ...blank(k), wallet: p.wallet })); setStay(null); setHolder(null); setVerdict(null); setBal({}); };
@@ -321,34 +371,55 @@ export default function Try() {
   const ready = !!s.keys.caretaker;
 
   return (
-    <main className="wrap">
-      <div style={{ paddingTop: 34 }}>
-        <h1 style={{ fontSize: "clamp(32px,5vw,54px)", letterSpacing: "-.035em", margin: "0 0 10px" }}>Try a handover</h1>
-        <p className="lede" style={{ margin: 0 }}>Real transactions on Stellar testnet with play money. You act as every person in turn. The caretaker gets {t.rules.inspect_secs} seconds to inspect here instead of {t.real.inspect}, so the demo ends quickly.</p>
-        <div className="tabs">
-          {Object.values(TEMPLATES).map((x) => (
-            <button key={x.kind} className={`tab ${s.kind === x.kind ? "on" : ""}`} disabled={!!busy} onClick={() => switchKind(x.kind)}>{x.label}</button>
-          ))}
-        </div>
+    <main className="wrap trymain">
+      <h1>Play the lamp story</h1>
+      <p className="lede">Real transactions on Stellar testnet with play money. You act as every person in turn. The caretaker gets {t.rules.inspect_secs} seconds to inspect here instead of {t.real.inspect}, so a full stay takes about three minutes.</p>
+      <div className="tabs">
+        {Object.values(TEMPLATES).map((x) => (
+          <button key={x.kind} className={`tab ${s.kind === x.kind ? "on" : ""}`} disabled={!!busy} onClick={() => switchKind(x.kind)}>{x.label}</button>
+        ))}
+      </div>
+      <div className="stepper" aria-label="Progress">
+        {["Set up", "Offer", "Arrive", "Check out", "Inspect", "Later"].map((x, i) => {
+          const at = !ready ? 0 : !s.stay ? 1 : step <= 1 ? 2 : step === 2 ? 3 : step === 3 ? 4 : 5;
+          return <div key={x} className={i < at ? "done" : i === at ? "now" : ""}>{x}</div>;
+        })}
       </div>
 
       <div className="trygrid">
         <div>
           <Card who="caretaker" title="1. Set up" done={ready}>
-            <p className="dim">Makes throwaway testnet accounts in this browser for the caretaker, {s.wallet ? "" : "guest, "}and a mediator they both trust{t.rules.can_pass ? ", plus a vendor" : ""}, and gives the guest {fmt(t.deposit)} in test naira.</p>
-            <div className="tabs" style={{ marginTop: 14 }}>
-              <button className={`tab ${!s.wallet ? "on" : ""}`} disabled={!!busy || ready} onClick={dropWallet}>Play every role here</button>
-              <button className={`tab ${s.wallet ? "on" : ""}`} disabled={!!busy || ready} onClick={useWallet}>Be the guest with my wallet</button>
+            <p className="dim">Makes throwaway testnet accounts in this browser for the caretaker, {s.wallet ? "" : "guest, "}and a mediator they both trust{t.rules.can_pass ? ", plus a vendor" : ""}, and gives the guest test naira for the {fmt(t.deposit)} deposit.</p>
+            <div className="tabs" style={{ marginTop: 16 }}>
+              <button className={`tab ${!s.wallet && !needNet ? "on" : ""}`} disabled={!!busy || ready} onClick={dropWallet}>Play every role here</button>
+              <button className={`tab ${s.wallet || needNet ? "on" : ""}`} disabled={!!busy || ready} onClick={useWallet}>Be the guest with my wallet</button>
             </div>
             {s.wallet && (
-              <p className="dim" style={{ fontSize: 14, margin: "8px 0 0" }}>
-                Guest wallet <span className="mono">{short(s.wallet)}</span>. It gets free test XLM for fees and {fmt(t.deposit)} in test naira, and you approve each guest step in your wallet. Keep it on Testnet.
+              <p className="dim" style={{ fontSize: 14, marginTop: 10 }}>
+                Guest wallet <span className="mono">{short(s.wallet)}</span> is on Testnet. It gets free test XLM for fees and test naira for the deposit, and you approve each guest step in your wallet.
               </p>
             )}
-            {!s.wallet && <p className="faint" style={{ fontSize: 13, margin: "8px 0 0" }}>Works with Varial (Freighter), xBull, Lobstr, Albedo, Hana and other Stellar wallets.</p>}
-            {walletNote && <p style={{ color: "var(--bad)", fontSize: 14, margin: "8px 0 0" }}>{walletNote}</p>}
-            <div className="row" style={{ marginTop: 14 }}>
-              <Act busy={busy} label="Create test accounts" onClick={setup} disabled={ready} />
+            {!s.wallet && !needNet && <p className="faint" style={{ fontSize: 13, marginTop: 10 }}>Works with Varial (Freighter), xBull, Lobstr, Albedo, Hana and other Stellar wallets.</p>}
+            {needNet && (
+              <div className="netguide" role="status">
+                <b>Switch your wallet to Testnet</b>
+                <span className="dim">Wallet <span className="mono">{short(needNet)}</span> is connected but on another network. Stellar wallets only let you change this inside the wallet, so it takes two taps:</span>
+                <ol>
+                  <li>Open your wallet extension.</li>
+                  <li>Tap the network name at the top (it says Mainnet or Public) and pick <b style={{ display: "inline", font: "inherit", fontWeight: 700 }}>Testnet</b>.</li>
+                </ol>
+                <div className="row">
+                  <span className="watching"><span className="spin" />Watching your wallet. This continues by itself once it is on Testnet.</span>
+                  <button className="btn ghost small" onClick={dropWallet}>Cancel</button>
+                </div>
+              </div>
+            )}
+            {walletNote && <div className="note bad">{walletNote}</div>}
+            <div className="row" style={{ marginTop: 16 }}>
+              <Act busy={busy} label="Create test accounts" onClick={setup} disabled={ready || !!needNet} />
+              {!ready && warmState !== "idle" && (
+                <span className="warm"><i className={warmState === "ready" ? "ok" : ""} />{warmState === "ready" ? "Accounts are ready, this will be instant" : warmState === "failed" ? "The testnet faucet is slow. Click to try again." : "Getting accounts ready in the background"}</span>
+              )}
               {ready && <button className="btn ghost small" onClick={() => { localStorage.removeItem(STORE); setS((p) => ({ ...blank(p.kind), wallet: p.wallet })); setStay(null); setHolder(null); setVerdict(null); setBal({}); }}>Start over</button>}
             </div>
           </Card>
@@ -451,8 +522,8 @@ export default function Try() {
 
         <aside className="side">
           <div className="card watchnow">
-            <span className="faint" style={{ fontSize: 13 }}>Whose watch is it now?</span>
-            <div className="big" style={{ textTransform: "capitalize" }}>{holder ? nameOf(holder) : "Not started"}</div>
+            <span className="faint" style={{ fontSize: 13, fontWeight: 600 }}>Whose watch is it now?</span>
+            <div className="big" style={{ textTransform: "capitalize" }}><span className={`av ${holder ? nameOf(holder) : "nobody"}`}>{holder ? nameOf(holder)[0].toUpperCase() : "?"}</span>{holder ? nameOf(holder) : "Not started"}</div>
             {stay && <span className="dim" style={{ fontSize: 14 }}>{STEP[step]}</span>}
           </div>
           {ready && (

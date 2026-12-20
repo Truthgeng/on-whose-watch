@@ -1,83 +1,105 @@
-import Rail from "./Rail";
+import HeroPhone from "./HeroPhone";
 import { TEMPLATES } from "@/lib/templates";
+
+const ICONS: Record<string, React.ReactNode> = {
+  shortlet: <path d="M4 20V10l8-6 8 6v10h-5v-6H9v6z" />,
+  car: <path d="M3 15l2-6h14l2 6v4h-3v-2H6v2H3zM7 15h.01M17 15h.01" />,
+  equipment: <path d="M4 8h4l2-3h4l2 3h4v11H4zM12 16a3 3 0 100-6 3 3 0 000 6z" />,
+  hall: <path d="M3 20h18M5 20V9l7-5 7 5v11M9 20v-6h6v6" />,
+};
 
 export default function Home() {
   return (
     <main>
-      <div className="wrap hero">
-        <div>
-          <h1>On whose watch did it break?</h1>
-          <p className="sub">
-            A handover layer on Stellar. Responsibility for a rented thing passes from host to guest and back, signed
-            by both. Once it is back with the host, they cannot bill you for it.
-          </p>
-          <div className="ctas">
-            <a className="btn" href="/try">Try a shortlet handover</a>
-            <a className="btn ghost" href="#how">How it works</a>
-          </div>
-          <div className="facts">
-            <div><b>30 min</b><span>for a caretaker to inspect</span></div>
-            <div><b>1 list</b><span>of damage per stay, no drip feeding</span></div>
-            <div><b>4 kinds</b><span>of rental on one contract</span></div>
-          </div>
-        </div>
-        <div className="rail"><Rail /></div>
-      </div>
-
-      <section className="block" id="how" style={{ scrollMarginTop: 80 }}>
+      <header className="hero">
         <div className="wrap">
-          <p className="story">
-            We rented a shortlet in Lagos and paid a <em>₦150,000</em> caution fee. We filmed the room on the way in and
-            on the way out, but missed a corner. Hours after we left, the caretaker called: <em>the lamp is broken</em>.
-            We were sure it wasn&apos;t. We replaced it anyway, because that was the only way to get our money back.
-          </p>
-          <div className="bento">
-            <div className="card c4"><h3>Every item, both ends</h3><p>The caretaker photographs each item on the list. You confirm each one on arrival and again at checkout. The app won&apos;t let anyone skip the lamp.</p></div>
-            <div className="card c4"><h3>The clock is the rule</h3><p>When you hand back, the caretaker has 30 minutes to inspect while you are still there. Accept, claim, or say nothing: after 30 minutes it is their watch again.</p></div>
-            <div className="card c4"><h3>Only the claim is held</h3><p>Claim ₦40,000 of a ₦150,000 deposit and ₦110,000 comes back straight away. A mediator you both chose decides the rest, or you get it back.</p></div>
-            <div className="card c8"><h3>What goes on Stellar</h3><p>Who held the place and from when, both signatures at every handover, a fingerprint of each photo, the deposit, and any claim. The photos stay with you. Nobody, including us, can edit the log or backdate a claim.</p></div>
-            <div className="card c4"><h3>What it can&apos;t do</h3><p>It can&apos;t prove who broke something. It settles who was responsible at the time, which is the question the caretaker&apos;s call skips.</p></div>
+          <div>
+            <h1><span>Hand it over.</span><span>Get it back.</span></h1>
+            <p>Your caution fee, protected by the clock. Once you check out and the caretaker&apos;s inspection time runs out, nothing that breaks later can be billed to you. Every handover is signed by both sides on Stellar.</p>
+            <div className="ctas">
+              <a className="btn key big" href="/try">Try the live demo</a>
+              <a className="btn onblue big" href="#how">See how it works</a>
+            </div>
+            <div className="proof">
+              <span className="chip"><i />Live on Stellar testnet</span>
+              <span className="chip">21 contract tests pass</span>
+              <span className="chip">Open source</span>
+            </div>
+          </div>
+          <HeroPhone />
+        </div>
+      </header>
+
+      <section className="sec" id="how" style={{ scrollMarginTop: 80 }}>
+        <div className="wrap">
+          <h2>Why this exists</h2>
+          <div className="story">
+            <div className="chat" aria-label="The real messages that started this">
+              <div className="bubble me"><small>Us, at checkout</small>Keys are on the table. Thanks for having us.</div>
+              <div className="bubble"><small>Caretaker, 4 hours later</small>The lamp in the sitting room is broken.</div>
+              <div className="bubble me"><small>Us</small>It was working when we left. We filmed the room.</div>
+              <div className="bubble"><small>Caretaker</small>Replace it and I will refund the ₦150,000.</div>
+            </div>
+            <div className="storytext">
+              <p>We rented a shortlet in Lagos and paid a <strong>₦150,000 caution fee</strong>. Hours after we left, the caretaker said the lamp was broken. We were sure it wasn&apos;t, but our video missed that corner.</p>
+              <p>We replaced it, because that was the only way to get our money back. The real problem wasn&apos;t the lamp. Nobody could say <strong>whose watch it was on</strong> when it broke.</p>
+            </div>
+          </div>
+
+          <div className="steps">
+            <div className="step"><div className="n">1</div><h3>Check in, item by item</h3><p>The caretaker photographs each item. You confirm each one when you arrive and mark anything already faulty, so it can never be blamed on you.</p></div>
+            <div className="step"><div className="n">2</div><h3>Hand back, start the clock</h3><p>At checkout you photograph every item again. The caretaker gets 30 minutes to inspect while you are still there. Silence counts as accepted.</p></div>
+            <div className="step"><div className="n">3</div><h3>Only the claim is held</h3><p>Claim ₦40,000 of a ₦150,000 deposit and ₦110,000 comes back to you at once. A mediator you both picked decides the rest.</p></div>
           </div>
         </div>
       </section>
 
-      <section className="block">
+      <section className="sec">
         <div className="wrap">
           <h2>One contract, any rental</h2>
-          <p className="lede">Each kind of rental is a checklist plus a few rules. The contract underneath is the same, so a car hire firm or an equipment shop can plug in without writing their own.</p>
+          <p className="lede">Each kind of rental is a checklist and a few rules. The contract underneath stays the same, so a car hire firm or a camera shop can plug in without writing their own.</p>
           <div className="kinds">
             {Object.values(TEMPLATES).map((t) => (
-              <div className="card" key={t.kind}>
+              <div className={`kind ${t.kind === "shortlet" ? "lead" : ""}`} key={t.kind}>
+                <div className="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={t.kind === "shortlet" ? "#ffd23f" : "#2338ff"} strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">{ICONS[t.kind]}</svg></div>
                 <h3>{t.label}</h3>
                 <p>{t.note}</p>
-                <ul>
-                  <li>Inspect within {t.real.inspect}</li>
-                  {t.real.late && <li>Late bills: {t.real.late}</li>}
-                  {t.real.passOn && <li>Can pass through several people</li>}
-                  <li>{t.items.length} items on the list</li>
-                </ul>
+                <div className="meta">Inspect within {t.real.inspect}{t.real.late ? `. Late bills: ${t.real.late}` : ""}</div>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      <section className="block">
-        <div className="wrap bento" style={{ marginTop: 0 }}>
-          <div className="c6">
-            <h2>Four calls to plug it in</h2>
-            <p className="lede">Create the thing with its checklist, hand it over, take it back, and claim only inside the window. Our shortlet app uses exactly these, nothing private.</p>
+      <section className="sec">
+        <div className="wrap dev">
+          <div>
+            <h2>Built to plug into</h2>
+            <p className="lede">Our shortlet app uses only these public calls. Photos stay with the people who took them. Only each photo&apos;s fingerprint, both signatures and the money go on-chain.</p>
           </div>
-          <pre className="code c6">{`create(host, name, kind, items, rules)
-offer(thing, terms, photos)   // host's photos
-accept(stay, photos, faults)  // guest pays, watch passes
-hand_back(stay, photos)       // inspection clock starts
+          <pre className="code">{`create(host, name, kind, items, rules)
+offer(thing, terms, photos)    `}<span className="c">{`// host's photos`}</span>{`
+accept(stay, photos, faults)   `}<span className="c">{`// guest pays`}</span>{`
+hand_back(stay, photos)        `}<span className="c">{`// clock starts`}</span>{`
 accept_back(stay) | claim(stay, damage)
-who_at(thing, time)           // on whose watch?`}</pre>
+`}<span className="k">who_at</span>{`(thing, time)            `}<span className="c">{`// whose watch?`}</span></pre>
+        </div>
+        <div className="wrap">
+          <div className="limits">
+            <div><h3>What goes on Stellar</h3><p>Who held the thing and from when, both signatures at every handover, photo fingerprints, the deposit and any claim.</p></div>
+            <div><h3>What nobody can do</h3><p>Edit the log, backdate a claim, or hold more of the deposit than they claimed. That includes us.</p></div>
+            <div><h3>What it can&apos;t prove</h3><p>Who broke something. It settles who was responsible at the time, which is the question the late call skips.</p></div>
+          </div>
         </div>
       </section>
 
-      <footer><div className="wrap">Built for Stellar Hacks: Full Orbit. Testnet only, with play money. Not audited.</div></footer>
+      <div className="wrap">
+        <div className="final">
+          <h2>Play the lamp story yourself</h2>
+          <a className="btn big" href="/try">Try the live demo</a>
+        </div>
+        <footer>Built for Stellar Hacks: Full Orbit. Testnet only, with play money. Not audited.</footer>
+      </div>
     </main>
   );
 }
