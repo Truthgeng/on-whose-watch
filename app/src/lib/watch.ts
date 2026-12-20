@@ -101,11 +101,12 @@ export async function call<T = unknown>(
   try {
     const c = (await client(id, kp)) as unknown as Record<string, Fn>;
     const tx = await c[method](args);
+    const simError = () => codeOf((tx as unknown as { simulation?: { error?: string } }).simulation?.error);
     const unwrap = (r: unknown): T => {
       const res = r as { isErr?: () => boolean; unwrapErr?: () => unknown; unwrap?: () => T };
       if (res && typeof res.isErr === "function") {
         if (res.isErr()) {
-          const code = errCode(res.unwrapErr!());
+          const code = simError() ?? errCode(res.unwrapErr!());
           throw new WatchError(code, code ? ERRORS[code] ?? `Contract error ${code}` : "The contract refused this");
         }
         return res.unwrap!();
