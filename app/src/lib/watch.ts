@@ -36,6 +36,19 @@ export const ERRORS: Record<number, string> = {
   16: "Only the host or guest can do that",
 };
 
+const NAMES = ["", "NotFound", "BadRules", "BadChecklist", "MissingPhotos", "BadAmount", "BadTime", "Busy", "WrongStep",
+  "WatchEnded", "TooEarly", "AlreadyFaulty", "NotOnWatch", "MediatorNotNeutral", "CannotPassOn", "NoLateClaims", "NotYours"];
+/** The SDK reports a contract error as its code or its enum name, depending on version. */
+function errCode(e: unknown): number | null {
+  const o = e as { code?: unknown; message?: unknown };
+  if (typeof o?.code === "number") return o.code;
+  const text = String(o?.message ?? e ?? "");
+  const byName = NAMES.findIndex((n) => n && text.includes(n));
+  if (byName > 0) return byName;
+  const m = text.match(/#(\d+)/) ?? text.match(/^(\d+)$/);
+  return m ? Number(m[1]) : null;
+}
+
 export class WatchError extends Error {
   constructor(public code: number | null, message: string) {
     super(message);
@@ -86,11 +99,11 @@ export async function call<T = unknown>(
     const c = (await client(id, kp)) as unknown as Record<string, Fn>;
     const tx = await c[method](args);
     const unwrap = (r: unknown): T => {
-      const res = r as { isErr?: () => boolean; unwrapErr?: () => { code: number }; unwrap?: () => T };
+      const res = r as { isErr?: () => boolean; unwrapErr?: () => unknown; unwrap?: () => T };
       if (res && typeof res.isErr === "function") {
         if (res.isErr()) {
-          const code = res.unwrapErr!().code;
-          throw new WatchError(code, ERRORS[code] ?? `Contract error ${code}`);
+          const code = errCode(res.unwrapErr!());
+          throw new WatchError(code, code ? ERRORS[code] ?? `Contract error ${code}` : "The contract refused this");
         }
         return res.unwrap!();
       }

@@ -123,6 +123,8 @@ export default function Try() {
   const [award, setAward] = useState(20000);
   const [verdict, setVerdict] = useState<{ ok: boolean; title: string; body: string } | null>(null);
   const skew = useRef(0);
+  const live = useRef({ stay: s.stay, thing: s.thing });
+  live.current = { stay: s.stay, thing: s.thing };
 
   const t = TEMPLATES[s.kind];
   const kp = useCallback((r: Role) => (s.keys[r] ? Keypair.fromSecret(s.keys[r]!) : null), [s.keys]);
@@ -156,17 +158,18 @@ export default function Try() {
       }
       b.held = toNaira((await call<bigint>(NAIRA_ID, g, "balance", { id: WATCH_ID }, false)).value);
       setBal(b);
-      if (s.stay) setStay((await call<Record<string, unknown>>(WATCH_ID, g, "get_stay", { stay: BigInt(s.stay) }, false)).value);
-      if (s.thing) setHolder((await call<string>(WATCH_ID, g, "who_at", { thing: BigInt(s.thing), at: BigInt(lt) }, false)).value);
+      const { stay: sid, thing: tid } = live.current;
+      if (sid) setStay((await call<Record<string, unknown>>(WATCH_ID, g, "get_stay", { stay: BigInt(sid) }, false)).value);
+      if (tid) setHolder((await call<string>(WATCH_ID, g, "who_at", { thing: BigInt(tid), at: BigInt(lt) }, false)).value);
     } catch (e) { console.warn(e); }
-  }, [kp, addr, s.stay, s.thing]);
+  }, [kp, addr]);
   useEffect(() => { refresh(); const i = setInterval(refresh, 8000); return () => clearInterval(i); }, [refresh]);
 
   async function run<T>(label: string, fn: () => Promise<T>) {
     setBusy(label);
     try { return await fn(); }
     catch (e) { log(e instanceof WatchError ? e.message : String(e), null, "err"); throw e; }
-    finally { setBusy(null); refresh(); }
+    finally { setBusy(null); setTimeout(refresh, 0); }
   }
 
   // ------------------------------------------------------------------ actions
