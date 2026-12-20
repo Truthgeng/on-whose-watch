@@ -57,10 +57,12 @@ Needs the Stellar CLI 30 and Rust with the `wasm32v1-none` target.
 
 Open https://onwhosewatch.vercel.app/try. No wallet needed: the page makes throwaway testnet accounts in your browser and plays every person in turn. The caretaker gets 90 seconds to inspect instead of 30 minutes so the demo ends quickly. "Use sample photos" fills in labelled stand-in photos if you are on a laptop.
 
+Or press **Be the guest with my wallet** to sign the guest's steps with your own Stellar wallet (Varial/Freighter, xBull, Lobstr, Albedo, Hana and others, through Stellar Wallets Kit). Set the wallet to Testnet first. The app funds it with free test XLM for fees and mints the ₦150,000 test caution fee into it, so you need nothing beforehand.
+
 What is mocked or simplified, so judges know:
 - Photos stay in your browser. Only their SHA-256 fingerprints go on-chain.
 - Money is Test Naira, a play token anyone can mint.
-- One browser plays caretaker, guest and mediator. In real use each would sign on their own phone.
+- In the default mode one browser plays caretaker, guest and mediator. With a wallet connected, only the guest is you; the caretaker and mediator are still demo keys.
 
 ### Run the app locally
 
