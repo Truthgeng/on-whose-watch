@@ -43,7 +43,7 @@ export default function Rail() {
         ctx.textAlign = i === 0 ? "left" : i === 2 ? "right" : "center";
         const tx = i === 0 ? s.x - 6 : i === 2 ? s.x + 6 : s.x;
         ctx.fillStyle = "#eceae4"; ctx.fillText(s.label, tx, y - 22);
-        ctx.fillStyle = "#66645f"; ctx.font = "12px Inter, sans-serif"; ctx.fillText(s.sub, tx, y + 30);
+        if (w >= 640) { ctx.fillStyle = "#66645f"; ctx.font = "12px Inter, sans-serif"; ctx.fillText(s.sub, tx, y + 30); }
         ctx.font = "600 13px Inter, sans-serif";
       });
       // baton
