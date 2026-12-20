@@ -13,7 +13,7 @@ Work in progress for Stellar Hacks: Full Orbit. Testnet only, not audited.
 | Watch contract (`contracts/watch`) | Written, 21 tests passing |
 | Test Naira, a play-money token (`contracts/test-naira`) | Written, used by the tests |
 | Testnet deployment | Live, see below |
-| Shortlet app (`app/`) | Live at https://on-whose-watch-truthdev23-5166s-projects.vercel.app, full flow tested on testnet |
+| Shortlet app (`app/`) | Live at https://onwhosewatch.vercel.app, full flow tested on testnet |
 | Car hire, equipment, event hall | Same contract with their own checklist and rules, selectable in the app. Shortlet is the most polished |
 
 ## On testnet
@@ -55,7 +55,7 @@ Needs the Stellar CLI 30 and Rust with the `wasm32v1-none` target.
 
 ## Try it
 
-Open https://on-whose-watch-truthdev23-5166s-projects.vercel.app/try. No wallet needed: the page makes throwaway testnet accounts in your browser and plays every person in turn. The caretaker gets 90 seconds to inspect instead of 30 minutes so the demo ends quickly. "Use sample photos" fills in labelled stand-in photos if you are on a laptop.
+Open https://onwhosewatch.vercel.app/try. No wallet needed: the page makes throwaway testnet accounts in your browser and plays every person in turn. The caretaker gets 90 seconds to inspect instead of 30 minutes so the demo ends quickly. "Use sample photos" fills in labelled stand-in photos if you are on a laptop.
 
 What is mocked or simplified, so judges know:
 - Photos stay in your browser. Only their SHA-256 fingerprints go on-chain.
