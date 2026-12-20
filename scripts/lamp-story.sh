@@ -14,17 +14,17 @@ run() { # who, step label, args...
 h() { printf '%064x' "$1"; }
 photos() { echo "[\"$(h $1)\",\"$(h $(($1+1)))\",\"$(h $(($1+2)))\"]"; }
 
-run guest "Guest gets 150,000 test naira" mint --to "$G" --amount 15000000 2>/dev/null || \
-  stellar contract invoke --id test-naira --source guest --network $N -- mint --to "$G" --amount 15000000 >/dev/null
+echo "0. Guest gets 150,000 test naira"
+stellar contract invoke --id test-naira --source guest --network $N -- mint --to "$G" --amount 15000000 >/dev/null
 THING=$(run caretaker "1. Caretaker lists the shortlet" create --host caretaker --name '"2-bed, Lekki"' --kind shortlet \
   --items '["Bedside lamp","TV","Keys"]' \
   --rules '{"inspect_secs":60,"decide_secs":172800,"late_secs":0,"late_hold_bps":0,"can_pass":false}')
-echo "$THING"; THING=$(echo "$THING" | awk -F'| ' '{print $NF}')
+echo "$THING"; THING=${THING##* }
 RET=$(( $(date +%s) + 86400 ))
 STAY=$(run caretaker "2. Caretaker photographs every item and offers it" offer --thing "$THING" \
   --terms "{\"guest\":\"$G\",\"mediator\":\"$M\",\"token\":\"$NAIRA\",\"deposit\":\"15000000\",\"return_by\":$RET}" \
   --photos "$(photos 1)")
-echo "$STAY"; STAY=$(echo "$STAY" | awk -F'| ' '{print $NF}')
+echo "$STAY"; STAY=${STAY##* }
 run guest "3. Guest checks every item and pays the caution fee" accept --stay "$STAY" --photos "$(photos 10)" --faults '[]'
 run guest "4. Guest hands back with a photo of every item" hand_back --stay "$STAY" --photos "$(photos 20)"
 run caretaker "5. Caretaker accepts the return" accept_back --stay "$STAY"
