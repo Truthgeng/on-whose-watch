@@ -446,7 +446,7 @@ export default function Try() {
               <p className="dim">Photograph each item yourself. Tick anything that is already faulty, so it can never be blamed on you.</p>
               <Items {...ip} phase="arrival" editable={step === 0} faults={step === 0} />
               <div className="row" style={{ marginTop: 14 }}>
-                {step === 0 && <Act busy={busy} label={`Accept and pay ${fmt(t.deposit)}`} onClick={accept} disabled={!allShot("arrival")} />}
+                {step === 0 && <Act busy={busy} label={`Pay ${fmt(t.rent + t.deposit)} and check in`} onClick={accept} disabled={!allShot("arrival")} />}
                 {step === 1 && <><span className="dim">The caretaker must agree to the faults first.</span><Act busy={busy} label="Caretaker: agree to faults" onClick={agreeFaults} /></>}
               </div>
             </Card>
