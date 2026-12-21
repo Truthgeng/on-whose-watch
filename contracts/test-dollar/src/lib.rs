@@ -1,4 +1,4 @@
-//! Test Naira (tNGN): a play-money token for the Watch demo.
+//! Play Dollar (tUSD): a play-money token for the Watch demo, in dollars and cents.
 //!
 //! Anyone can mint up to `FAUCET_MAX` per call. It has no value and must never
 //! be deployed to mainnet.
@@ -9,8 +9,8 @@ use soroban_sdk::{
 };
 
 pub const DECIMALS: u32 = 2;
-/// 1,000,000.00 tNGN
-pub const FAUCET_MAX: i128 = 100_000_000;
+/// 10,000.00 tUSD per mint
+pub const FAUCET_MAX: i128 = 1_000_000;
 const TTL_LOW: u32 = 17_280 * 14;
 const TTL_HIGH: u32 = 17_280 * 60;
 
@@ -72,7 +72,7 @@ pub struct Approve {
 }
 
 #[contract]
-pub struct TestNaira;
+pub struct TestDollar;
 
 fn check(e: &Env, amount: i128) {
     if amount < 0 {
@@ -103,7 +103,7 @@ fn take(e: &Env, id: &Address, amount: i128) {
 }
 
 fn spend(e: &Env, from: &Address, spender: &Address, amount: i128) {
-    let left = TestNaira::allowance(e.clone(), from.clone(), spender.clone());
+    let left = TestDollar::allowance(e.clone(), from.clone(), spender.clone());
     if left < amount {
         panic_with_error!(e, TokenError::LowAllowance);
     }
@@ -116,7 +116,7 @@ fn spend(e: &Env, from: &Address, spender: &Address, amount: i128) {
 }
 
 #[contractimpl]
-impl TestNaira {
+impl TestDollar {
     /// Open faucet. Play money only.
     pub fn mint(e: Env, to: Address, amount: i128) {
         if amount <= 0 || amount > FAUCET_MAX {
@@ -128,7 +128,7 @@ impl TestNaira {
 }
 
 #[contractimpl]
-impl TokenInterface for TestNaira {
+impl TokenInterface for TestDollar {
     fn allowance(e: Env, from: Address, spender: Address) -> i128 {
         match e
             .storage()
@@ -198,9 +198,9 @@ impl TokenInterface for TestNaira {
         DECIMALS
     }
     fn name(e: Env) -> String {
-        String::from_str(&e, "Test Naira")
+        String::from_str(&e, "Play Dollar")
     }
     fn symbol(e: Env) -> String {
-        String::from_str(&e, "tNGN")
+        String::from_str(&e, "tUSD")
     }
 }

@@ -15,7 +15,15 @@ mod test;
 
 pub use types::*;
 
-use soroban_sdk::{contract, contractimpl, token, vec, Address, BytesN, Env, String, Vec};
+use soroban_sdk::{
+    contract, contractclient, contractimpl, token, vec, Address, BytesN, Env, String, Vec,
+};
+
+/// The vetted-mediator registry, as seen from this contract.
+#[contractclient(name = "RegistryClient")]
+pub trait Registry {
+    fn is_approved(e: Env, who: Address) -> bool;
+}
 
 const MAX_ITEMS: u32 = 40;
 const MIN_WINDOW: u64 = 60;
@@ -27,6 +35,15 @@ pub struct Watch;
 
 #[contractimpl]
 impl Watch {
+    /// `registry` is the vetted-mediator list. Each offer records whether its mediator was on it.
+    pub fn __constructor(e: Env, registry: Address) {
+        e.storage().instance().set(&Key::Registry, &registry);
+    }
+
+    pub fn registry(e: Env) -> Address {
+        e.storage().instance().get(&Key::Registry).unwrap()
+    }
+
     // ---------------------------------------------------------------- create
 
     /// List a thing with its checklist and rules. The watch starts with the host.
@@ -70,16 +87,18 @@ impl Watch {
         if photos.len() != t.items.len() {
             return Err(Error::MissingPhotos);
         }
-        if terms.deposit < 0 {
+        if terms.deposit < 0 || terms.rent < 0 {
             return Err(Error::BadAmount);
         }
-        if terms.return_by <= e.ledger().timestamp() {
+        if terms.return_by <= e.ledger().timestamp() || terms.check_in >= terms.return_by {
             return Err(Error::BadTime);
         }
         if terms.mediator == t.host || terms.mediator == terms.guest || terms.guest == t.host {
             return Err(Error::MediatorNotNeutral);
         }
         let id = store::next_id(&e, Key::NextStay);
+        let vetted =
+            RegistryClient::new(&e, &Watch::registry(e.clone())).is_approved(&terms.mediator);
         let s = Stay {
             thing,
             holder: t.host.clone(),
@@ -94,12 +113,28 @@ impl Watch {
             disputed: 0,
             late_hold: 0,
             claims: vec![&e],
+            rent_paid: false,
+            vetted,
         };
         t.live = Some(id);
         store::set_thing(&e, thing, &t);
         store::set_photos(&e, id, Phase::Before, &photos);
         store::set_stay(&e, id, &s);
         Ok(id)
+    }
+
+    /// Guest books in advance: rent and deposit go into the contract, not to the host.
+    /// Rent reaches the host only when the guest checks in.
+    pub fn book(e: Env, stay: u64) -> Result<(), Error> {
+        let mut s = at_step(&e, stay, Step::Offered)?;
+        s.terms.guest.require_auth();
+        if s.terms.check_in == 0 || e.ledger().timestamp() >= s.terms.return_by {
+            return Err(Error::BadTime);
+        }
+        s.step = Step::Booked;
+        store::set_stay(&e, stay, &s);
+        take(&e, &s, s.terms.deposit + s.terms.rent);
+        Ok(())
     }
 
     /// Guest checks every item, marks anything already faulty and pays the deposit.
@@ -112,7 +147,12 @@ impl Watch {
         photos: Vec<BytesN<32>>,
         faults: Vec<u32>,
     ) -> Result<(), Error> {
-        let mut s = at_step(&e, stay, Step::Offered)?;
+        let mut s = store::stay(&e, stay)?;
+        let paid_ahead = match s.step {
+            Step::Offered => false,
+            Step::Booked => true,
+            _ => return Err(Error::WrongStep),
+        };
         s.terms.guest.require_auth();
         let mut t = store::thing(&e, s.thing)?;
         if photos.len() != t.items.len() {
@@ -126,19 +166,60 @@ impl Watch {
         }
         s.faults = faults;
         store::set_photos(&e, stay, Phase::Arrival, &photos);
+        if !paid_ahead {
+            take(&e, &s, s.terms.deposit + s.terms.rent);
+        }
         if s.faults.is_empty() {
-            start_watch(&e, &mut t, &mut s);
+            start_watch(&e, stay, &mut t, &mut s);
         } else {
             s.step = Step::FaultsMarked;
+            store::set_stay(&e, stay, &s);
         }
+        Ok(())
+    }
+
+    /// At arrival, before checking in, the guest says the place is not as described.
+    /// The deposit comes back now; the mediator decides how much rent, if any, the host keeps.
+    pub fn refuse_arrival(e: Env, stay: u64, evidence: BytesN<32>) -> Result<(), Error> {
+        let mut s = at_step(&e, stay, Step::Booked)?;
+        s.terms.guest.require_auth();
+        let t = store::thing(&e, s.thing)?;
+        if e.ledger().timestamp() < s.terms.check_in {
+            return Err(Error::TooEarly);
+        }
+        let mut r = store::record(&e, &t.host);
+        r.refused += 1;
+        store::set_record(&e, &t.host, &r);
+        s.claims.push_back(Claim {
+            item: u32::MAX,
+            amount: s.terms.rent,
+            evidence,
+            happened_at: e.ledger().timestamp(),
+            late: false,
+        });
+        s.step = Step::ArrivalDispute;
+        s.disputed = s.terms.rent;
+        s.deadline = e.ledger().timestamp() + t.rules.decide_secs;
         store::set_stay(&e, stay, &s);
-        if s.terms.deposit > 0 {
-            token::Client::new(&e, &s.terms.token).transfer(
-                &s.terms.guest,
-                e.current_contract_address(),
-                &s.terms.deposit,
-            );
+        pay(&e, stay, &s, &s.terms.guest, s.terms.deposit);
+        Ok(())
+    }
+
+    /// The guest never checked in or refused. After the arrival window the host keeps the rent
+    /// and the deposit goes back to the guest.
+    pub fn no_show(e: Env, stay: u64) -> Result<(), Error> {
+        let mut s = at_step(&e, stay, Step::Booked)?;
+        let mut t = store::thing(&e, s.thing)?;
+        if e.ledger().timestamp() < s.terms.check_in + t.rules.decide_secs {
+            return Err(Error::TooEarly);
         }
+        s.step = Step::Closed;
+        s.rent_paid = true;
+        t.live = None;
+        store::set_thing(&e, s.thing, &t);
+        store::set_stay(&e, stay, &s);
+        pay(&e, stay, &s, &t.host, s.terms.rent);
+        pay(&e, stay, &s, &s.terms.guest, s.terms.deposit);
         Ok(())
     }
 
@@ -147,12 +228,14 @@ impl Watch {
         let mut s = at_step(&e, stay, Step::FaultsMarked)?;
         let mut t = store::thing(&e, s.thing)?;
         t.host.require_auth();
-        start_watch(&e, &mut t, &mut s);
-        store::set_stay(&e, stay, &s);
+        start_watch(&e, stay, &mut t, &mut s);
         Ok(())
     }
 
-    /// Either side walks away before the watch has passed. Any deposit goes back.
+    /// Walk away before the watch has passed. Everything paid goes back to the guest.
+    ///
+    /// Before payment either side may cancel. Once booked, the host may always cancel
+    /// (and it shows on their record); the guest only before check-in time.
     pub fn cancel(e: Env, stay: u64, by: Address) -> Result<(), Error> {
         by.require_auth();
         let mut s = store::stay(&e, stay)?;
@@ -160,11 +243,22 @@ impl Watch {
         if by != t.host && by != s.terms.guest {
             return Err(Error::NotYours);
         }
+        let is_host = by == t.host;
         let refund = match s.step {
             Step::Offered => 0,
-            Step::FaultsMarked => s.terms.deposit,
+            Step::FaultsMarked => s.terms.deposit + s.terms.rent,
+            Step::Booked if is_host || e.ledger().timestamp() < s.terms.check_in => {
+                s.terms.deposit + s.terms.rent
+            }
+            Step::ArrivalDispute if is_host => s.disputed,
             _ => return Err(Error::WrongStep),
         };
+        if is_host && matches!(s.step, Step::Booked | Step::FaultsMarked) {
+            let mut r = store::record(&e, &t.host);
+            r.cancelled += 1;
+            store::set_record(&e, &t.host, &r);
+        }
+        s.disputed = 0;
         s.step = Step::Cancelled;
         t.live = None;
         store::set_thing(&e, s.thing, &t);
@@ -338,13 +432,19 @@ impl Watch {
 
     /// Mediator, chosen before the stay began, decides how much the host gets.
     pub fn decide(e: Env, stay: u64, award: i128) -> Result<(), Error> {
-        let s = at_step(&e, stay, Step::Claimed)?;
+        let s = store::stay(&e, stay)?;
+        if s.step != Step::Claimed && s.step != Step::ArrivalDispute {
+            return Err(Error::WrongStep);
+        }
         s.terms.mediator.require_auth();
         if e.ledger().timestamp() >= s.deadline {
             return Err(Error::WatchEnded);
         }
         if award < 0 || award > s.disputed {
             return Err(Error::BadAmount);
+        }
+        if s.step == Step::ArrivalDispute {
+            return end_arrival(&e, stay, s, award);
         }
         resolve(&e, stay, s, award)
     }
@@ -355,7 +455,7 @@ impl Watch {
         let mut s = store::stay(&e, stay)?;
         let now = e.ledger().timestamp();
         let due = match s.step {
-            Step::Inspecting | Step::Claimed => s.deadline,
+            Step::Inspecting | Step::Claimed | Step::ArrivalDispute => s.deadline,
             Step::LateHold => s.late_until,
             _ => return Err(Error::WrongStep),
         };
@@ -372,6 +472,7 @@ impl Watch {
                 give_back(&e, stay, t, s, due);
             }
             Step::Claimed => resolve(&e, stay, s, 0)?,
+            Step::ArrivalDispute => end_arrival(&e, stay, s, 0)?,
             _ => {
                 let rest = s.late_hold;
                 s.late_hold = 0;
@@ -473,13 +574,43 @@ fn inspecting(e: &Env, stay: u64) -> Result<Stay, Error> {
     }
 }
 
-fn start_watch(e: &Env, t: &mut Thing, s: &mut Stay) {
+/// Check-in: the watch passes to the guest and the held rent goes to the host.
+fn start_watch(e: &Env, id: u64, t: &mut Thing, s: &mut Stay) {
     let now = e.ledger().timestamp();
     s.step = Step::OnWatch;
     s.started_at = now;
     s.holder = s.terms.guest.clone();
+    let rent = if s.rent_paid { 0 } else { s.terms.rent };
+    s.rent_paid = true;
     store::pass_watch(e, s.thing, t, &s.holder, now);
     store::set_thing(e, s.thing, t);
+    store::set_stay(e, id, s);
+    pay(e, id, s, &t.host, rent);
+}
+
+/// Mediator (or silence) settles a refused arrival: `award` of the rent to the host, the rest back.
+fn end_arrival(e: &Env, id: u64, mut s: Stay, award: i128) -> Result<(), Error> {
+    let mut t = store::thing(e, s.thing)?;
+    let back = s.disputed - award;
+    s.disputed = 0;
+    s.step = Step::Cancelled;
+    t.live = None;
+    store::set_thing(e, s.thing, &t);
+    store::set_stay(e, id, &s);
+    pay(e, id, &s, &t.host, award);
+    pay(e, id, &s, &s.terms.guest, back);
+    Ok(())
+}
+
+/// Money from the guest into the contract.
+fn take(e: &Env, s: &Stay, amount: i128) {
+    if amount > 0 {
+        token::Client::new(e, &s.terms.token).transfer(
+            &s.terms.guest,
+            e.current_contract_address(),
+            &amount,
+        );
+    }
 }
 
 fn start_inspection(e: &Env, t: &Thing, s: &mut Stay) {

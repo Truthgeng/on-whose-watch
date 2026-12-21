@@ -84,6 +84,10 @@ pub enum Step {
     LateHold = 5,
     Closed = 6,
     Cancelled = 7,
+    /// Guest has paid rent and deposit in advance; waiting for check-in.
+    Booked = 8,
+    /// Guest refused at arrival (not as described); the mediator decides the rent.
+    ArrivalDispute = 9,
 }
 
 #[contracttype]
@@ -114,6 +118,10 @@ pub struct Terms {
     pub mediator: Address,
     pub token: Address,
     pub deposit: i128,
+    /// Rent for the whole stay, held until the guest checks in. 0 if paid elsewhere.
+    pub rent: i128,
+    /// When the guest may arrive. 0 means the stay starts as soon as the guest accepts.
+    pub check_in: u64,
     pub return_by: u64,
 }
 
@@ -139,6 +147,10 @@ pub struct Stay {
     /// Money kept for late bills.
     pub late_hold: i128,
     pub claims: Vec<Claim>,
+    /// Rent has been paid to the host (at check-in).
+    pub rent_paid: bool,
+    /// The mediator was on the vetted list when the offer was made.
+    pub vetted: bool,
 }
 
 #[contracttype]
@@ -165,6 +177,10 @@ pub struct Record {
     pub claimed: u32,
     /// Claims that ended with the host being paid something.
     pub upheld: u32,
+    /// Bookings the host cancelled after the guest had paid.
+    pub cancelled: u32,
+    /// Guests who refused the place at arrival as not as described.
+    pub refused: u32,
 }
 
 #[contracttype]
@@ -177,6 +193,7 @@ pub enum Key {
     Log(u64, u32),
     Photos(u64, Phase),
     Record(Address),
+    Registry,
 }
 
 #[contractevent]
