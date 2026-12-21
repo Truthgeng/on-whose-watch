@@ -23,7 +23,7 @@ export default function Home() {
             </div>
             <div className="proof">
               <span className="chip"><i />Live on Stellar testnet</span>
-              <span className="chip">21 contract tests pass</span>
+              <span className="chip">32 contract tests pass</span>
               <span className="chip">Open source</span>
             </div>
           </div>
@@ -137,11 +137,13 @@ export default function Home() {
         <div className="wrap dev">
           <div>
             <h2>Built to plug into</h2>
-            <p className="lede">Our shortlet app uses only these public calls. A car hire firm or booking site can call the same contract. <a href="/developers">See how to plug in</a>. Photos are stored under their own fingerprint, and only that fingerprint, both signatures and the money go on-chain.</p>
+            <p className="lede">Find a place, the demo and direct offers all use only these public calls. A car hire firm or booking site can call the same contract from its own listings. <a href="/developers">See how to plug in</a>. Photos are stored under their own fingerprint, and only that fingerprint, both signatures and the money go on-chain.</p>
           </div>
           <pre className="code">{`create(host, name, kind, items, rules)
 offer(thing, terms, photos)    `}<span className="c">{`// host's photos`}</span>{`
-accept(stay, photos, faults)   `}<span className="c">{`// guest pays`}</span>{`
+book(stay)                     `}<span className="c">{`// rent + deposit held`}</span>{`
+accept(stay, photos, faults)   `}<span className="c">{`// check-in, rent paid`}</span>{`
+refuse_arrival(stay, proof)    `}<span className="c">{`// not as described`}</span>{`
 hand_back(stay, photos)        `}<span className="c">{`// clock starts`}</span>{`
 accept_back(stay) | claim(stay, damage)
 `}<span className="k">who_at</span>{`(thing, time)            `}<span className="c">{`// whose watch?`}</span></pre>
