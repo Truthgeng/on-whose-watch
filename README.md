@@ -4,6 +4,8 @@ We rented a shortlet in Lagos and paid a caution fee. Hours after we checked out
 
 **On Whose Watch** is a booking and handover layer for anything that is rented out. One person is always responsible for the thing, and that responsibility passes from caretaker to guest and back, signed by both sides, on Stellar. Rent and deposit are held by the contract. The rent reaches the caretaker only when the guest checks in, and the caretaker can only claim for what happened on the guest's watch.
 
+**Demo video (2 minutes):** https://youtu.be/oXJalIejDTs
+
 ## Judge it in three minutes
 
 1. Open https://onwhosewatch.vercel.app/try. Accounts are made in the background while the page loads, so setup is instant.
