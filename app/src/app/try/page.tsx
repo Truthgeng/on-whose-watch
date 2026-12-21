@@ -9,7 +9,7 @@ import { DOLLAR_ID, WATCH_ID, EXPLORER, WatchError, call, fund, ledgerTime, sha2
 import { connect, disconnect, onTestnet, walletSigner } from "@/lib/wallet";
 
 /** Largest deposit of any template, so one warm-up covers whichever kind is picked. */
-const MAX_DEPOSIT = Math.max(...Object.values(TEMPLATES).map((x) => x.deposit + x.rent));
+const need = (k: Kind) => TEMPLATES[k].rent + TEMPLATES[k].deposit;
 
 type Role = "caretaker" | "guest" | "mediator" | "vendor";
 type Phase = "before" | "arrival" | "return";
@@ -24,6 +24,8 @@ interface Saved {
   faults: number[];
   feed: FeedRow[];
   returnedAt?: number;
+  /** Play dollars across this demo's own accounts just before the offer, so the panel shows only this stay's money in the contract. */
+  base?: number;
   /** Guest's own wallet address, when they play the guest with a real wallet. */
   wallet?: string;
 }
@@ -135,6 +137,8 @@ export default function Try() {
   useEffect(() => { live.current = { stay: s.stay, thing: s.thing }; }, [s.stay, s.thing]);
 
   const t = TEMPLATES[s.kind];
+  const kindNow = useRef<Kind>(s.kind);
+  useEffect(() => { kindNow.current = s.kind; }, [s.kind]);
   const kp = useCallback((r: Role) => (s.keys[r] ? Keypair.fromSecret(s.keys[r]!) : null), [s.keys]);
   const addr = useMemo(() => {
     const o: Partial<Record<Role, string>> = {};
@@ -159,7 +163,7 @@ export default function Try() {
       await Promise.all((["caretaker", "guest", "mediator", "vendor"] as Role[]).map(async (r) => {
         const k = Keypair.random(); await fund(k.publicKey()); keys[r] = k.secret();
       }));
-      await call(DOLLAR_ID, Keypair.fromSecret(keys.caretaker!), "mint", { to: Keypair.fromSecret(keys.guest!).publicKey(), amount: toCents(MAX_DEPOSIT) });
+      await call(DOLLAR_ID, Keypair.fromSecret(keys.caretaker!), "mint", { to: Keypair.fromSecret(keys.guest!).publicKey(), amount: toCents(need(kindNow.current)) });
       return keys;
     })();
     warm.current.then(() => setWarmState("ready"), () => { warm.current = null; setWarmState("failed"); });
@@ -170,13 +174,16 @@ export default function Try() {
     if (warmWallet.current?.addr === address) return warmWallet.current.p;
     const p = (async () => {
       const [keys] = await Promise.all([startWarm(), fund(address)]);
-      const m = await call(DOLLAR_ID, Keypair.fromSecret(keys.caretaker!), "mint", { to: address, amount: toCents(MAX_DEPOSIT) });
+      const m = await call(DOLLAR_ID, Keypair.fromSecret(keys.caretaker!), "mint", { to: address, amount: toCents(need(kindNow.current)) });
       return m.hash;
     })();
     warmWallet.current = { addr: address, p };
     p.catch(() => { if (warmWallet.current?.p === p) warmWallet.current = null; });
     return p;
   }, [startWarm]);
+  /** This stay's money in the contract: what left the demo's own accounts since the offer. */
+  const ours = bal.guest !== undefined && bal.caretaker !== undefined ? bal.guest + bal.caretaker + (bal.vendor ?? 0) : undefined;
+  const heldNow = s.base === undefined ? (ours === undefined ? undefined : 0) : ours === undefined ? undefined : Math.max(0, Math.round((s.base - ours) * 100) / 100);
   const nameOf = (a?: string | null) => (Object.entries(addr).find(([, v]) => v === a)?.[0] ?? (a ? short(a) : "nobody"));
 
   useEffect(() => {
@@ -201,7 +208,7 @@ export default function Try() {
       const lt = await ledgerTime();
       skew.current = lt - Math.floor(Date.now() / 1000);
       const b: Record<string, number> = {};
-      const who = (["guest", "caretaker"] as Role[]).filter((r) => addr[r]);
+      const who = (["guest", "caretaker", "vendor"] as Role[]).filter((r) => addr[r]);
       const vals = await Promise.all([
         ...who.map((r) => call<bigint>(DOLLAR_ID, g, "balance", { id: addr[r] }, false)),
         call<bigint>(DOLLAR_ID, g, "balance", { id: WATCH_ID }, false),
@@ -239,12 +246,23 @@ export default function Try() {
     const shown = roles.filter((r) => !(wallet && r === "guest"));
     const made = `Made ${shown.length} throwaway testnet accounts: ${shown.join(", ")}${wallet ? `. The guest is your wallet ${short(wallet)}` : ""}`;
     const feed: FeedRow[] = [{ t: Date.now(), text: made }];
-    feed.unshift({ t: Date.now(), text: `Guest got ${fmt(MAX_DEPOSIT)} in play dollars`, hash: wallet ? walletMint : null });
+    feed.unshift({ t: Date.now(), text: `Guest got ${fmt(need(s.kind))} in play dollars: ${fmt(t.rent)} rent and ${fmt(t.deposit)} deposit`, hash: wallet ? walletMint : null });
     setS((p) => ({ ...blank(p.kind), wallet, keys, feed }));
   });
 
   const offer = () => run("Listing and offering", async () => {
     const c = kp("caretaker")!;
+    // Top the guest up for this stay if an earlier stay used some of their play dollars.
+    const guestAddr = s.wallet ?? kp("guest")!.publicKey();
+    const bal = async (id: string) => toDollars((await call<bigint>(DOLLAR_ID, c, "balance", { id }, false)).value);
+    const gap = need(s.kind) - (await bal(guestAddr));
+    if (gap > 0) {
+      const m = await call(DOLLAR_ID, c, "mint", { to: guestAddr, amount: toCents(gap) });
+      log(`Guest got ${fmt(gap)} more in play dollars for this stay`, m.hash, "ok");
+    }
+    const mine = [guestAddr, c.publicKey(), ...(addr.vendor ? [addr.vendor] : [])];
+    const base = (await Promise.all(mine.map(bal))).reduce((a, b) => a + b, 0);
+    setS((p) => ({ ...p, base }));
     const created = await call<bigint>(WATCH_ID, c, "create", {
       host: c.publicKey(), name: t.thing, kind: t.kind, items: t.items,
       rules: { ...t.rules, inspect_secs: BigInt(t.rules.inspect_secs), decide_secs: BigInt(t.rules.decide_secs), late_secs: BigInt(t.rules.late_secs) },
@@ -539,10 +557,10 @@ export default function Try() {
             <div className="card">
               <div className="kv">
                 <span>Guest</span><span className="mono">{bal.guest !== undefined ? fmt(bal.guest) : "…"}</span>
-                <span>Held by contract</span><span className="mono">{bal.held !== undefined ? fmt(bal.held) : "…"}</span>
+                <span>Held for this stay</span><span className="mono">{heldNow !== undefined ? fmt(heldNow) : "…"}</span>
                 <span>Caretaker</span><span className="mono">{bal.caretaker !== undefined ? fmt(bal.caretaker) : "…"}</span>
               </div>
-              <p className="faint" style={{ fontSize: 12, margin: "10px 0 0" }}>Play dollars. The contract holds money for every demo user.</p>
+              <p className="faint" style={{ fontSize: 12, margin: "10px 0 0" }}>Play dollars. Held for this stay is what the contract holds from this stay only.</p>
             </div>
           )}
           <div className="card">
