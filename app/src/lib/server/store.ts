@@ -1,11 +1,13 @@
 import "server-only";
-import { list, put } from "@vercel/blob";
+import { del, list, put } from "@vercel/blob";
 
 /** Listings and booking requests, kept as small JSON files in Vercel Blob. */
 export interface Listing {
   id: string; host: string; title: string; area: string; kind: string; unit: string;
   price: number; deposit: number; currency: "usd" | "usdc";
   description: string; items: string[]; photos: string[]; sample: boolean; createdAt: number;
+  /** Optional main photo of the whole place, shown first. */
+  cover?: string; updatedAt?: number;
 }
 export interface BookingRequest {
   id: string; listingId: string; listingTitle: string; host: string; guest: string;
@@ -31,6 +33,10 @@ const write = (path: string, data: unknown) =>
 
 export const listings = () => readAll<Listing>("listings/");
 export const saveListing = (l: Listing) => write(`listings/${l.id}.json`, l);
+export async function removeListing(id: string) {
+  const r = await list({ prefix: `listings/${id}.json` });
+  if (r.blobs.length) await del(r.blobs.map((b) => b.url));
+}
 export const requests = () => readAll<BookingRequest>("requests/");
 export const saveRequest = (r: BookingRequest) => write(`requests/${r.id}.json`, r);
 export async function listing(id: string) {

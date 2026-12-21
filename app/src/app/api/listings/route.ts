@@ -27,11 +27,12 @@ export async function POST(req: Request) {
     const t = TEMPLATES[kind];
     const photos: string[] = Array.isArray(b.photos) ? b.photos : [];
     if (photos.length !== t.items.length || !photos.every((h) => /^[0-9a-f]{64}$/.test(h))) throw new HttpError(400, "Add a photo of every item");
+    const cover = typeof b.cover === "string" && /^[0-9a-f]{64}$/.test(b.cover) ? b.cover : undefined;
     const currency = b.currency === "usdc" ? "usdc" : "usd";
     const price = Number(b.price), deposit = Number(b.deposit);
     if (!(price > 0) || !(deposit > 0) || price > 10_000 || deposit > 10_000) throw new HttpError(400, "Price and deposit must be between 1 and 10,000");
     const l: Listing = {
-      id: newId(), host, kind, unit: t.unit, currency, price, deposit, items: t.items, photos,
+      id: newId(), host, kind, unit: t.unit, currency, price, deposit, items: t.items, photos, cover,
       title: text(b.title, 80, "Title"), area: text(b.area, 60, "Area"), description: String(b.description ?? "").slice(0, 1200),
       sample: sampleHosts().some((k) => k.publicKey() === host), createdAt: Date.now(),
     };

@@ -122,6 +122,7 @@ export default function Trips() {
           <section>
             <h2 className="h3" style={{ fontSize: 26 }}>Requests for your places</h2>
             {mine.length === 0 && <p className="dim" style={{ marginTop: 10 }}>You have not listed anything. <a href="/list" style={{ color: "var(--cobalt)", fontWeight: 700 }}>List your place</a>.</p>}
+            {mine.length > 0 && <div className="row" style={{ marginTop: 10, flexWrap: "wrap" }}>{mine.map((l) => <a key={l.id} className="btn small ghost" href={`/list?edit=${l.id}`}>Edit {l.title}</a>)}</div>}
             {mine.length > 0 && asHost.length === 0 && <p className="dim" style={{ marginTop: 10 }}>No requests yet for {mine.map((l) => l.title).join(", ")}.</p>}
             {asHost.map((r) => (
               <div key={r.id} className="trip">

@@ -30,6 +30,7 @@ export default function ListingPage({ params }: { params: Promise<{ id: string }
   if (!l) return <main className="wrap trymain"><h1>Loading…</h1></main>;
 
   const t = TEMPLATES[(l.kind as Kind) in TEMPLATES ? (l.kind as Kind) : "shortlet"];
+  const shots = [...(l.cover ? [{ hash: l.cover, label: "The place", cover: true }] : []), ...l.photos.map((h, i) => ({ hash: h, label: l.items[i], cover: false }))];
   const nights = Math.max(0, Math.round((+new Date(checkOut) - +new Date(checkIn)) / 86_400_000));
   const rent = +(l.price * nights).toFixed(2);
   const s = rec ? summary(rec) : null;
@@ -40,7 +41,7 @@ export default function ListingPage({ params }: { params: Promise<{ id: string }
     setFail(null);
     try {
       setBusy("Signing in with your wallet. Approve the sign-in.");
-      const r = await (async () => { const x = requestBooking(w.address!, { listingId: l.id, checkIn, checkOut, message }); setBusy(l.sample ? "Sending your request. The sample caretaker answers with an offer on-chain, about 15 seconds." : "Sending your request…"); return x; })();
+      const r = await (async () => { const x = requestBooking(w.address!, { listingId: l.id, checkIn, checkOut, message }); setBusy(l.sample ? "Sending your request. The example caretaker answers with an offer on-chain, about 15 seconds." : "Sending your request…"); return x; })();
       setDone(r);
     } catch (e) { setFail((e as Error).message); } finally { setBusy(null); }
   };
@@ -49,14 +50,14 @@ export default function ListingPage({ params }: { params: Promise<{ id: string }
     <main className="wrap trymain">
       <p className="faint" style={{ marginTop: 24, fontSize: 14 }}><Link href="/stays">All places</Link></p>
       <h1 style={{ marginTop: 8 }}>{l.title}</h1>
-      <p className="lede">{l.area}. {t.label}.{l.sample ? " Sample listing run by a test caretaker that answers by itself." : ""}</p>
+      <p className="lede">{l.area}. {t.label}.{l.sample ? " Example listing: the place, price and rules are modelled on real Lagos listings, but it is run by a test caretaker that answers by itself, not by a real business." : ""}</p>
 
       <div className="trygrid">
         <div>
           <div className="gallery">
-            <img className="gbig" src={photoUrl(l.photos[big])} alt={l.items[big]} />
-            <div className="gthumbs">{l.photos.map((h, i) => <button key={h + i} className={i === big ? "on" : ""} onClick={() => setBig(i)} aria-label={l.items[i]}><img src={photoUrl(h)} alt="" /></button>)}</div>
-            <p className="faint" style={{ fontSize: 13 }}>{l.items[big]}. Each photo is the caretaker&apos;s condition record and goes on-chain as a fingerprint with the offer.</p>
+            <img className="gbig" src={photoUrl(shots[big].hash)} alt={shots[big].label} />
+            <div className="gthumbs">{shots.map((x, i) => <button key={x.hash + i} className={i === big ? "on" : ""} onClick={() => setBig(i)} aria-label={x.label}><img src={photoUrl(x.hash)} alt="" /></button>)}</div>
+            <p className="faint" style={{ fontSize: 13 }}>{shots[big].cover ? "The place." : `${shots[big].label}. Each item photo is the caretaker's condition record and goes on-chain as a fingerprint with the offer.`}</p>
           </div>
           {l.description && <div className="card stepcard"><h3 className="h3">About this place</h3><p className="dim" style={{ marginTop: 8, whiteSpace: "pre-wrap" }}>{l.description}</p></div>}
           <div className="card stepcard">

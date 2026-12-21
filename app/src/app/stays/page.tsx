@@ -48,7 +48,7 @@ export default function Stays() {
       <div className="listings">
         {shown.map((l) => (
           <a key={l.id} href={`/stays/${l.id}`} className="lcard">
-            <div className="lphoto"><img src={photoUrl(l.photos[0])} alt="" />{l.sample && <i className="sampletag">Sample</i>}</div>
+            <div className="lphoto"><img src={photoUrl(l.cover ?? l.photos[0])} alt="" />{l.sample && <i className="sampletag">Example</i>}</div>
             <div className="lbody">
               <div className="lrow"><b>{l.title}</b><span className="lprice">{money(l.price, l.currency)}<small>/{l.unit}</small></span></div>
               <span className="dim" style={{ fontSize: 14 }}>{l.area}, {TEMPLATES[l.kind as keyof typeof TEMPLATES]?.label ?? l.kind}</span>

@@ -38,7 +38,7 @@ export async function POST(req: Request) {
     if (bot) {
       r.stayId = await sampleOffer(bot, l, guest, r.rent, r.deposit);
       r.status = "offered";
-      r.note = "Sample caretaker: answered automatically, with quick test timers. Check-in opens about a minute after the offer.";
+      r.note = "Example caretaker: answered automatically, with quick test timers. Check-in opens about a minute after the offer.";
     }
     await saveRequest(r);
     return Response.json(r);

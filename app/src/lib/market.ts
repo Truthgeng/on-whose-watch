@@ -5,6 +5,7 @@ export interface Listing {
   id: string; host: string; title: string; area: string; kind: string; unit: string;
   price: number; deposit: number; currency: "usd" | "usdc";
   description: string; items: string[]; photos: string[]; sample: boolean; createdAt: number;
+  cover?: string; updatedAt?: number;
 }
 export interface BookingRequest {
   id: string; listingId: string; listingTitle: string; host: string; guest: string;
@@ -42,6 +43,8 @@ async function api<T>(path: string, init: RequestInit = {}, address?: string): P
 export const getListings = () => api<Listing[]>("/api/listings");
 export const getListing = (id: string) => api<Listing>(`/api/listings/${id}`);
 export const createListing = (address: string, body: Partial<Listing>) => api<Listing>("/api/listings", { method: "POST", body: JSON.stringify(body) }, address);
+export const updateListing = (address: string, id: string, body: Partial<Listing>) => api<Listing>(`/api/listings/${id}`, { method: "PATCH", body: JSON.stringify(body) }, address);
+export const removeListing = (address: string, id: string) => api<{ removed: string }>(`/api/listings/${id}`, { method: "DELETE" }, address);
 export const requestBooking = (address: string, body: { listingId: string; checkIn: string; checkOut: string; message: string }) => api<BookingRequest>("/api/requests", { method: "POST", body: JSON.stringify(body) }, address);
 export const myRequests = (address: string) => api<BookingRequest[]>("/api/requests", {}, address);
 export const answerRequest = (address: string, id: string, body: { status: "offered" | "declined"; stayId?: string; note?: string }) => api<BookingRequest>(`/api/requests/${id}`, { method: "POST", body: JSON.stringify(body) }, address);
