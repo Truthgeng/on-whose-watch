@@ -47,10 +47,19 @@ export default function Home() {
             </div>
           </div>
 
-          <div className="steps">
-            <div className="step"><div className="n">1</div><h3>Check in, item by item</h3><p>The caretaker photographs each item. You confirm each one when you arrive and mark anything already faulty, so it can never be blamed on you.</p></div>
-            <div className="step"><div className="n">2</div><h3>Hand back, start the clock</h3><p>At checkout you photograph every item again. The caretaker gets 30 minutes to inspect while you are still there. Silence counts as accepted.</p></div>
-            <div className="step"><div className="n">3</div><h3>Only the claim is held</h3><p>Claim $40 of a $100 deposit and $60 comes back to you at once. A vetted mediator decides the rest.</p></div>
+          <h2 className="journeyh">One stay, start to finish</h2>
+          <p className="lede">Booking a stranger&apos;s place and handing back the keys are the same contract. What happens at the end of one stay is what the next guest reads before they book.</p>
+          <ol className="journey">
+            <li className="step"><div className="n">1</div><h3>Find and book</h3><p>Read the caretaker&apos;s record, built from every handover they have done. Your rent and deposit go into the contract, not to the caretaker.</p><Link className="steplink" href="/stays">Find a place</Link></li>
+            <li className="step"><div className="n">2</div><h3>Check in, item by item</h3><p>Confirm each item and mark anything already faulty. Only now does the rent reach the caretaker. Not as described? Refuse it and your deposit comes back at once.</p></li>
+            <li className="step"><div className="n">3</div><h3>Hand back, start the clock</h3><p>Photograph every item again. The caretaker gets 30 minutes to inspect while you are still there. Silence counts as accepted.</p></li>
+            <li className="step"><div className="n">4</div><h3>Only the claim is held</h3><p>Claim $40 of a $100 deposit and $60 comes back to you at once. A vetted mediator decides the rest.</p></li>
+            <li className="step loop"><div className="n">5</div><h3>It goes on the record</h3><p>The return, any claim and how it ended are added to the caretaker&apos;s public record. That is what the next guest reads in step 1.</p><Link className="steplink" href="/host/GCFSMEA74ZIZKDDOP5BJEBRBLGIMGTUHAJBK5LVZKAEG3ODSXKJUT7VE">See a record</Link></li>
+          </ol>
+
+          <div className="doors">
+            <div><h3>Booking someone you don&apos;t know?</h3><p>Find a place, read the record, and request your dates. The caretaker answers with an offer you book in the app.</p><Link className="btn" href="/stays">Find a place</Link></div>
+            <div><h3>Already agreed with someone?</h3><p>A caretaker who found a guest on WhatsApp or Instagram sends them an offer directly. Same contract, same protection.</p><Link className="btn ghost" href="/start">Send an offer</Link></div>
           </div>
         </div>
       </section>

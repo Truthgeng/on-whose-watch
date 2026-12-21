@@ -61,16 +61,17 @@ export default function ListingPage({ params }: { params: Promise<{ id: string }
           </div>
           {l.description && <div className="card stepcard"><h3 className="h3">About this place</h3><p className="dim" style={{ marginTop: 8, whiteSpace: "pre-wrap" }}>{l.description}</p></div>}
           <div className="card stepcard">
-            <h3 className="h3">How your money is held</h3>
-            <ul className="plain">
+            <h3 className="h3">What happens after you book</h3>
+            <ol className="plain">
               <li>You pay rent and deposit into the contract when you book, not to the caretaker.</li>
               <li>At check-in you photograph every item. That is when the rent reaches the caretaker.</li>
               <li>If the place is not as described, refuse it: the deposit comes back at once and a vetted mediator decides the rent.</li>
               <li>When you leave, the caretaker has {t.real.inspect} to inspect. After that nothing can be claimed and the deposit comes back.</li>
-            </ul>
+              <li>How the stay ends goes on the caretaker&apos;s public record, the same record you are reading on this page.</li>
+            </ol>
           </div>
           <div className="card stepcard">
-            <h3 className="h3">Checklist</h3>
+            <h3 className="h3">What the handover covers</h3>
             <p className="dim" style={{ marginTop: 6 }}>{l.items.join(", ")}.</p>
           </div>
         </div>
