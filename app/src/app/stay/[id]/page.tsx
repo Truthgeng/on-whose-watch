@@ -109,7 +109,7 @@ export default function StayPage({ params }: { params: Promise<{ id: string }> }
       setLog(entries.map((e) => ({ holder: e.holder, since: Number(e.since) })));
     } catch (e) {
       // The contract answers NotFound (#1), either decoded or as raw text from the simulation.
-      if ((e instanceof WatchError && e.code === 1) || /Error\(Contract, #1\)|NotFound/.test(String((e as Error)?.message ?? e))) setMissing(true); else console.warn(e);
+      if ((e instanceof WatchError && e.code === 1) || /Error\(Contract, #1\)|NotFound|not found/i.test(String((e as Error)?.message ?? e))) setMissing(true); else console.warn(e);
     }
   }, [sid]);
   const tokenId = stay?.terms.token;

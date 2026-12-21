@@ -408,3 +408,16 @@ select, input[type=number] { font: 600 15px var(--body); color: var(--ink); back
   .nav .navlink { padding: 9px 10px; font-size: 14px; }
   .nav .btn { padding: 10px 14px; font-size: 14px; }
 }
+
+/* Phones: nothing may push the page wider than the screen */
+@media (max-width: 1000px) { .trygrid { grid-template-columns: minmax(0, 1fr); } }
+.trygrid > *, .side, .card, .stepcard { min-width: 0; }
+.faint, .dim { overflow-wrap: anywhere; }
+.mono { overflow-wrap: anywhere; word-break: break-all; }
+@media (max-width: 640px) {
+  .tab { white-space: normal; }
+  .tabs { display: flex; }
+  .btn.big { white-space: normal; text-align: center; padding: 15px 20px; }
+  .stepper { overflow-x: auto; }
+  .side { width: 100%; }
+}
