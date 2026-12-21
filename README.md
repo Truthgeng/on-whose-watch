@@ -10,7 +10,7 @@ We rented a shortlet in Lagos and paid a caution fee. Hours after we checked out
 2. Press **Use sample photos** at each step and play caretaker, guest and mediator in turn.
 3. After the return, press **Claim the bedside lamp**. The contract refuses: it was already on the caretaker's watch.
 
-To book like a newcomer to Lagos, open https://onwhosewatch.vercel.app/stays, pick a place marked Sample, and request it with any Stellar testnet wallet (see "Find a place and book" below).
+To book like a newcomer to Lagos, open https://onwhosewatch.vercel.app/stays, pick a place marked Example, and request it with any Stellar testnet wallet (see "Find a place and book" below).
 
 ## Status
 
@@ -23,7 +23,7 @@ Built for Stellar Hacks: Full Orbit. Testnet only, not audited. All money is pla
 | Play Dollar (`contracts/test-dollar`) | Play-money token, 2 decimals, anyone can mint |
 | Testnet deployment | Live, see below |
 | App (`app/`) | Live at https://onwhosewatch.vercel.app |
-| Find a place and book (`/stays`, `/trips`, `/list`) | Live with four sample listings. Booking, check-in, return and a refused arrival tested on testnet (stays 1 and 2) |
+| Find a place and book (`/stays`, `/trips`, `/list`) | Live with six example listings modelled on real Lagos listings. Booking, check-in, return and a refused arrival tested on testnet (stays 1 and 2) |
 | Car hire, equipment, event hall | Same contract with their own checklist and rules. Shortlet is the most polished |
 | Receipts, caretaker records and badge | Live, built from contract events and `get_record` |
 | CI | Contract format, clippy and tests, then app lint, types and build, on every push |
@@ -60,7 +60,7 @@ This is the path for someone arriving in Lagos for the first time.
 
 1. **Find a place** (`/stays`). Search by area or name and filter by kind. Every card shows the caretaker's record from the contract: finished stays, rejected claims, cancelled bookings and guests who refused the place on arrival.
 2. **Read the listing** (`/stays/<id>`). Photos of every item, the checklist, the price, and how the money is held. The caretaker's full record is one tap away.
-3. **Request it.** Pick dates and send a message. The guest signs in by signing a message with their wallet (nothing is paid). The caretaker sees the request in **My trips** and answers with an on-chain offer, choosing a mediator from the vetted list. The four sample places are run by test caretakers that answer at once, with check-in opening about a minute later so the whole stay can be tried in one sitting.
+3. **Request it.** Pick dates and send a message. The guest signs in by signing a message with their wallet (nothing is paid). The caretaker sees the request in **My trips** and answers with an on-chain offer, choosing a mediator from the vetted list. The example places are run by test caretakers that answer at once, with check-in opening about a minute later so the whole stay can be tried in one sitting.
 4. **Book.** The guest pays rent and deposit into the contract. The caretaker still has nothing.
 5. **Check in.** The guest photographs every item and accepts, and only then does the rent reach the caretaker. If the place is not as described, the guest refuses it instead: the deposit comes back at once and the mediator decides how much of the rent the caretaker keeps.
 6. **Hand back.** The caretaker inspects within the window. After that nothing can be claimed and the deposit goes back.
@@ -73,6 +73,19 @@ This was run on testnet on 21 Dec 2026 with separate keys for guests, caretakers
 | --- | --- | --- |
 | 1, Lekki 2-bed | Booked, checked in, handed back, accepted | Guest paid $220. Caretaker had $0 until check-in, then $120 rent. Guest got the $100 deposit back |
 | 2, Yaba studio | Booked, refused on arrival, mediator decided | Deposit of $60 back at once. Mediator gave the caretaker $20 of the $70 rent and $50 went back to the guest. The caretaker's record shows one refused arrival |
+
+## Example listings
+
+The six examples live in `app/src/lib/examples.ts`, with their photos in `app/public/examples/`. To change one, edit the file or replace a photo, deploy, and run `curl -X POST https://onwhosewatch.vercel.app/api/examples/sync`. The test caretakers write the listings again, so the links stay the same. Real caretakers edit or remove their own listings from **My trips**.
+
+| Example | Price | Deposit | Based on |
+| --- | --- | --- | --- |
+| 2-bed apartment, Lekki Phase 1 | $105 a night | $100 | Typical Lekki Phase 1 2-bed shortlets ask about ₦120,000 to ₦205,000 a night, with caution deposits around ₦100,000 |
+| Studio, Yaba | $35 a night | $40 | A self-contained studio for one or two people |
+| Toyota Corolla 2019, Ikeja GRA | $75 a day | $200 | Mid-size self-drive hire in Lagos |
+| Sony FX3 kit, Surulere | $60 a day | $500 | Camera hire for music videos and weddings |
+| Event hall for 200, Opebi | $640 an event | $300 | Opebi halls list from about ₦450,000 (80 seats) to ₦2,000,000 (250 seats) a day |
+| Room paid in USDC, Surulere | 3 USDC a night | 5 USDC | Priced under the test payment provider's 9 USDC cap |
 
 ## Vetted mediators
 
@@ -110,7 +123,7 @@ Or press **Be the guest with my wallet** to sign the guest's steps with your own
 
 What is mocked or simplified, so judges know:
 - In the demo, photos stay in your browser. In real stays they are uploaded to Vercel Blob under their SHA-256, and that fingerprint is what goes on-chain.
-- Sample listings, sample caretakers and sample mediators are labelled as samples on every page. Their photos are drawn stand-ins.
+- Example listings, their caretakers and the sample mediators are labelled on every page. The listings are modelled on real Lagos listings (areas, house rules, and prices converted at about ₦1,400 to the dollar), but no real business is behind them, and their photos are drawn stand-ins.
 - Listings and booking requests are stored by the app (Vercel Blob). Offers, payments, check-in, returns, claims, decisions and records are on-chain.
 
 ### Run the app locally
