@@ -29,7 +29,7 @@ export function verify(signedXdr: string, ticket: string) {
   if (exp < Date.now() / 1000) throw new Error("Sign-in took too long. Try again.");
   const tx = new Transaction(signedXdr, Networks.TESTNET);
   const op = tx.operations[0];
-  if (tx.source !== address || op?.type !== "manageData" || op.name !== NAME || op.value?.toString() !== nonce) throw new Error("This is not the sign-in we sent");
+  if (tx.source !== address || op?.type !== "manageData" || op.name !== NAME || (op.value ? Buffer.from(op.value).toString() : "") !== nonce) throw new Error("This is not the sign-in we sent");
   const kp = Keypair.fromPublicKey(address);
   if (!tx.signatures.some((s) => kp.verify(tx.hash(), (s as unknown as { signature(): Buffer }).signature()))) throw new Error("The wallet signature does not match this address");
   const until = Math.floor(Date.now() / 1000) + 12 * 3600;
