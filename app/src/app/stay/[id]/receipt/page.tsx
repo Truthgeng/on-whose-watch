@@ -14,9 +14,13 @@ const when = (s: number) => (s ? new Date(s * 1000).toLocaleString([], { dateSty
 const OUTCOME = ["Waiting for the guest", "Waiting for the caretaker to agree faults", "With the guest", "Being inspected", "Claim open", "Late bills window open", "Closed", "Cancelled"];
 
 /** Reads the contract's own payment and handover events for this stay, with their transactions. */
-async function events(stay: bigint, thing: bigint): Promise<{ paid: Ev[]; passed: Ev[]; complete: boolean }> {
+async function events(stay: bigint, thing: bigint, startedAt: number): Promise<{ paid: Ev[]; passed: Ev[] }> {
   const server = new rpc.Server(RPC_URL);
   const h = await server.getHealth();
+  // The RPC scans a limited ledger range per call, so start a little before the stay, not at the oldest ledger.
+  const now = Math.floor(Date.now() / 1000);
+  const from = startedAt > 0 ? startedAt - 3 * 3600 : now - 7 * 86400;
+  const startLedger = Math.max(h.oldestLedger + 1, h.latestLedger - Math.ceil((now - from) / 5));
   const sym = (s: string) => xdr.ScVal.scvSymbol(s).toXDR("base64");
   const u64 = (n: bigint) => nativeToScVal(n, { type: "u64" }).toXDR("base64");
   const filters = [
@@ -25,8 +29,8 @@ async function events(stay: bigint, thing: bigint): Promise<{ paid: Ev[]; passed
   ];
   const paid: Ev[] = [], passed: Ev[] = [];
   let cursor: string | undefined;
-  for (let page = 0; page < 6; page++) {
-    const r = cursor ? await server.getEvents({ filters, cursor, limit: 100 }) : await server.getEvents({ filters, startLedger: h.oldestLedger + 1, limit: 100 });
+  for (let page = 0; page < 12; page++) {
+    const r = cursor ? await server.getEvents({ filters, cursor, limit: 100 }) : await server.getEvents({ filters, startLedger, limit: 100 });
     for (const e of r.events) {
       const name = scValToNative(e.topic[0]);
       const at = Math.floor(new Date(e.ledgerClosedAt).getTime() / 1000);
@@ -34,10 +38,11 @@ async function events(stay: bigint, thing: bigint): Promise<{ paid: Ev[]; passed
       if (name === "paid") paid.push({ tx: e.txHash, at, to: scValToNative(e.topic[2]), amount: toNaira(body.amount as bigint) });
       else passed.push({ tx: e.txHash, at, holder: scValToNative(e.topic[2]) });
     }
-    if (r.events.length < 100) break;
+    if (!r.cursor || r.cursor === cursor) break;
     cursor = r.cursor;
+    if (r.events.length === 0 && (paid.length || passed.length)) break;
   }
-  return { paid, passed, complete: true };
+  return { paid, passed };
 }
 
 export default function Receipt({ params }: { params: Promise<{ id: string }> }) {
@@ -58,7 +63,7 @@ export default function Receipt({ params }: { params: Promise<{ id: string }> })
         setStay(st); setThing(th);
         const ph = await Promise.allSettled([0, 1, 2].map((p) => read<unknown[]>(WATCH_ID, "get_photos", { stay: sid, phase: p })));
         setShots(ph.map((r) => (r.status === "fulfilled" ? r.value.map(hexOf) : [])));
-        events(sid, st.thing).then(setEv).catch(() => setEvErr(true));
+        events(sid, st.thing, Number(st.started_at)).then(setEv).catch(() => setEvErr(true));
       } catch (e) { setErr((e as Error).message); }
     })();
   }, [sid]);
