@@ -21,7 +21,7 @@ export async function POST(req: Request) {
   const shots = [ex.cover, ...ex.items].map((s, i) => ({ s, i })).filter(({ i }) => only === null || (only === "cover" ? i === 0 : i === Number(only) + 1));
   try {
     const out = await Promise.all(shots.map(async ({ s, i }) => {
-      const { images } = await generateImage({ model: process.env.GEN_MODEL ?? "bfl/flux-3.1-image", prompt: photoPrompt(id, s), aspectRatio: "4:3" });
+      const { images } = await generateImage({ model: new URL(req.url).searchParams.get("model") ?? process.env.GEN_MODEL ?? "bfl/flux-3.1-image", prompt: photoPrompt(id, s), aspectRatio: "4:3" });
       const jpg = await sharp(Buffer.from(images[0].uint8Array)).resize({ width: 1200, withoutEnlargement: true }).jpeg({ quality: 82 }).toBuffer();
       const hash = createHash("sha256").update(jpg).digest("hex");
       await put(`photos/${hash}.jpg`, jpg, { access: "public", addRandomSuffix: false, allowOverwrite: true, contentType: "image/jpeg" });
