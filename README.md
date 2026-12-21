@@ -60,7 +60,7 @@ This is the path for someone arriving in Lagos for the first time.
 
 1. **Find a place** (`/stays`). Search by area or name and filter by kind. Every card shows the caretaker's record from the contract: finished stays, rejected claims, cancelled bookings and guests who refused the place on arrival.
 2. **Read the listing** (`/stays/<id>`). Photos of every item, the checklist, the price, and how the money is held. The caretaker's full record is one tap away.
-3. **Request it.** Pick dates and send a message. The guest signs in by signing a message with their wallet (nothing is paid). The caretaker sees the request in **My trips** and answers with an on-chain offer, choosing a mediator from the vetted list. The example places are run by test caretakers that answer at once, with check-in opening about a minute later so the whole stay can be tried in one sitting.
+3. **Request it.** Pick dates (nights for a shortlet, days for a car or camera, one date for a hall) and send a message. Dates already offered to another guest are shown and cannot be requested again, and a caretaker cannot offer the same dates twice. The guest signs in by signing a message with their wallet (nothing is paid). The caretaker sees the request in **My trips** and answers with an on-chain offer, choosing a mediator from the vetted list. The example places are run by test caretakers that answer at once, with check-in opening about a minute later so the whole stay can be tried in one sitting.
 4. **Book.** The guest pays rent and deposit into the contract. The caretaker still has nothing.
 5. **Check in.** The guest photographs every item and accepts, and only then does the rent reach the caretaker. If the place is not as described, the guest refuses it instead: the deposit comes back at once and the mediator decides how much of the rent the caretaker keeps.
 6. **Hand back.** The caretaker inspects within the window. After that nothing can be claimed and the deposit goes back.
@@ -76,7 +76,9 @@ This was run on testnet on 21 Dec 2026 with separate keys for guests, caretakers
 
 ## Example listings
 
-The six examples live in `app/src/lib/examples.ts`, with their photos in `app/public/examples/`. To change one, edit the file or replace a photo, deploy, and run `curl -X POST https://onwhosewatch.vercel.app/api/examples/sync`. The test caretakers write the listings again, so the links stay the same. Real caretakers edit or remove their own listings from **My trips**.
+The six examples live in `app/src/lib/examples.ts`. Each one has its own test caretaker, so each record is separate. Three of those caretakers have finished stays run by test guests on testnet, so you can see both a new caretaker and one with a history. To change an example, edit the file, deploy, and run `curl -X POST https://onwhosewatch.vercel.app/api/examples/sync`. The links stay the same. Real caretakers edit or remove their own listings from **My trips**.
+
+The example photos were made with Recraft V4.1 Flash through Vercel AI Gateway, using `app/api/examples/photos` and the prompts in `app/src/lib/examplePhotos.ts`. They are generated pictures, not photos of real places. The drawn stand-ins they replaced are still in `app/public/examples/`.
 
 | Example | Price | Deposit | Based on |
 | --- | --- | --- | --- |
@@ -123,7 +125,7 @@ Or press **Be the guest with my wallet** to sign the guest's steps with your own
 
 What is mocked or simplified, so judges know:
 - In the demo, photos stay in your browser. In real stays they are uploaded to Vercel Blob under their SHA-256, and that fingerprint is what goes on-chain.
-- Example listings, their caretakers and the sample mediators are labelled on every page. The listings are modelled on real Lagos listings (areas, house rules, and prices converted at about ₦1,400 to the dollar), but no real business is behind them, and their photos are drawn stand-ins.
+- Example listings, their caretakers and the sample mediators are labelled on every page. The listings are modelled on real Lagos listings (areas, house rules, and prices converted at about ₦1,400 to the dollar), but no real business is behind them, and their photos are generated pictures.
 - Listings and booking requests are stored by the app (Vercel Blob). Offers, payments, check-in, returns, claims, decisions and records are on-chain.
 
 ### Run the app locally
