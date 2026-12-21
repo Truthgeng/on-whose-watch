@@ -46,7 +46,7 @@ export default function Mediators() {
     <div className="trip">
       <div className="lrow"><b>{m.name}</b>{m.status === 1 ? <i className="vet">Vetted</i> : m.status === 0 ? <span className="pill pending">Waiting for approval</span> : <span className="pill declined">Removed</span>}</div>
       <span className="dim" style={{ fontSize: 14 }}>{m.note}</span>
-      <span className="faint" style={{ fontSize: 13 }}><span className="mono">{short(m.who)}</span>. {counts[m.who] ?? 0} stay(s) chose them. On the list since {new Date(m.since * 1000).toLocaleDateString()}.</span>
+      <span className="faint" style={{ fontSize: 13 }}><span className="mono">{short(m.who)}</span>. {(counts[m.who] ?? 0) === 1 ? "1 stay chose them" : `${counts[m.who] ?? 0} stays chose them`}. {Number(m.status) === 0 ? "Applied" : "On the list since"} {new Date(m.since * 1000).toLocaleDateString()}.</span>
       {isAdmin && (
         <div className="row">
           {m.status !== 1 && <button className="btn small" disabled={!!busy} onClick={() => run("Approving", "approve", { who: m.who }, `${m.name} is now vetted.`)}>Approve</button>}

@@ -86,7 +86,7 @@ export default function Receipt({ params }: { params: Promise<{ id: string }> })
         <div>
           <div className="rbrand"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><path d="M6 4h14l6 6v18H6z" fill="#FFD23F" stroke="#0E1240" strokeWidth="2.2" strokeLinejoin="round" /><circle cx="16" cy="11" r="2.6" fill="#0E1240" /><path d="M11 19h10M11 23h7" stroke="#0E1240" strokeWidth="2.2" strokeLinecap="round" /></svg>On Whose Watch</div>
           <h1>Handover receipt</h1>
-          <p className="dim">Stay #{id}, {thing.name}. {OUTCOME[step]}.</p>
+          <p className="dim">Stay #{id}, {thing.name}. {step === 7 && stay.claims.some((c) => Number(c.item) === 4294967295) ? "Refused on arrival, settled by the mediator" : OUTCOME[step]}.</p>
         </div>
         <div className="row noprint">
           <button className="btn" onClick={() => window.print()}>Save as PDF or print</button>
@@ -135,7 +135,7 @@ export default function Receipt({ params }: { params: Promise<{ id: string }> })
         <h2>Claims and faults</h2>
         {stay.faults.length === 0 && stay.claims.length === 0 && <p className="dim">No items were marked faulty and no damage was claimed.</p>}
         {stay.faults.length > 0 && <p>Marked faulty on arrival and agreed: {stay.faults.map((f) => thing.items[f]).join(", ")}.</p>}
-        {stay.claims.map((c, i) => <p key={i}>{c.late ? `Late bill dated ${when(Number(c.happened_at))}` : `Damage to the ${thing.items[c.item].toLowerCase()}`}: {fmt(tok.from(c.amount))} claimed.</p>)}
+        {stay.claims.map((c, i) => <p key={i}>{Number(c.item) === 4294967295 ? `The guest refused the place on arrival on ${when(Number(c.happened_at))}. Rent in question` : c.late ? `Late bill dated ${when(Number(c.happened_at))}` : `Damage to the ${(thing.items[c.item] ?? "item").toLowerCase()}`}: {fmt(tok.from(c.amount))}{Number(c.item) === 4294967295 ? ", decided by the mediator" : " claimed"}.</p>)}
       </section>
 
       <section className="rsec">

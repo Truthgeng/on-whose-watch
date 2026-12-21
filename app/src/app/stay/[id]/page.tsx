@@ -237,7 +237,9 @@ export default function StayPage({ params }: { params: Promise<{ id: string }> }
   const settle = () => run("Settling (approve in your wallet)", async () => ({ text: "Settled. The money went where the rules say.", hash: (await call(WATCH_ID, sg(), "settle", { stay: sid })).hash }));
 
   const isHolder = me === stay.holder;
-  const totalClaim = stay.claims.reduce((a, c) => a + tok.from(c.amount), 0);
+  const ARRIVAL = 4294967295; // claim item used by the contract for a refused arrival
+  const arrival = stay.claims.find((c) => Number(c.item) === ARRIVAL);
+  const totalClaim = stay.claims.filter((c) => Number(c.item) !== ARRIVAL).reduce((a, c) => a + tok.from(c.amount), 0);
 
   // ---- what this person can do now
   let panel: React.ReactNode = null;
@@ -377,8 +379,10 @@ export default function StayPage({ params }: { params: Promise<{ id: string }> }
   } else if (step === 6) {
     status = "Closed. It is on the caretaker's watch, and every dollar has gone where the rules say.";
     if (myRole === "caretaker") panel = (<><h3>Something broke after the guest left?</h3><p className="dim">Try to claim for it. The contract refuses, because it was on your watch.</p><div className="row" style={{ marginTop: 12 }}><Act busy={busy} label={`Claim for the ${thing.items[0].toLowerCase()} now`} onClick={lateTry} kind="bad" /></div></>);
+  } else if (arrival) {
+    status = "The guest refused the place on arrival. The deposit went back at once and the mediator settled the rent. The receipt shows the split.";
   } else {
-    status = "This offer was cancelled.";
+    status = "This stay was cancelled. Anything the guest paid went back to them.";
   }
 
   const roleNote = !me ? null : !myRole ? "This wallet is not part of this stay. You can watch, but not act." : !panel ? "Nothing for you to do right now. This page updates by itself." : null;
@@ -388,7 +392,9 @@ export default function StayPage({ params }: { params: Promise<{ id: string }> }
       <h1>{thing.name}</h1>
       <p className="lede">Stay #{id}. {rent > 0 ? `Rent ${fmt(rent)}, deposit ${fmt(deposit)}` : `Deposit ${fmt(deposit)}`} in {tok.name}. {status}</p>
       <div className="stepper" aria-label="Progress">
-        {STEPS.map((x, i) => { const at = stepIndex(step); return <div key={x} className={i < at ? "done" : i === at ? "now" : ""}>{x}</div>; })}
+        {step === 7
+          ? STEPS.slice(0, arrival ? 3 : 2).map((x, i, all) => <div key={x} className={i < all.length - 1 ? "done" : "now"}>{i < all.length - 1 ? x : arrival ? "Refused on arrival" : "Cancelled"}</div>)
+          : STEPS.map((x, i) => { const at = stepIndex(step); return <div key={x} className={i < at ? "done" : i === at ? "now" : ""}>{x}</div>; })}
       </div>
 
       <div className="trygrid">
