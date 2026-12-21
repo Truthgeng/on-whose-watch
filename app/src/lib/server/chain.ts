@@ -33,12 +33,27 @@ export async function read<T>(id: string, method: string, args: Record<string, u
   return unwrap<T>((await c[method](args)).result);
 }
 
-async function send<T>(kp: Keypair, method: string, args: Record<string, unknown>): Promise<T> {
-  const c = await client(WATCH_ID, kp);
+async function send<T>(kp: Keypair, method: string, args: Record<string, unknown>, id = WATCH_ID): Promise<T> {
+  const c = await client(id, kp);
   const tx = await c[method](args);
   unwrap(tx.result);
   const sent = await tx.signAndSend({ force: true });
   return unwrap<T>(sent.result);
+}
+
+/** The platform key adds someone straight onto the vetted mediator list. */
+export async function addMediator(who: string, name: string, note: string) {
+  const s = process.env.PLATFORM_SECRET;
+  if (!s) throw new Error("PLATFORM_SECRET is not set");
+  await send(Keypair.fromSecret(s), "add", { who, name, note }, REGISTRY_ID);
+}
+
+/** A vetted mediator's entry on the list, or null if they are not approved. */
+export async function vetted(who: string): Promise<{ name: string } | null> {
+  try {
+    const m = await read<{ name: string; status: number }>(REGISTRY_ID, "get", { who });
+    return Number(m.status) === 1 ? { name: m.name } : null;
+  } catch { return null; }
 }
 
 /** The first approved mediator who is neither the host nor the guest. */

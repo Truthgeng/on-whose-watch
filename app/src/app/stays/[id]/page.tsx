@@ -1,8 +1,8 @@
 "use client";
 import Link from "next/link";
 import { use, useEffect, useState } from "react";
-import { getListing, requestBooking, money, type Listing, type BookingRequest } from "@/lib/market";
-import { getRecord, summary, type HostRecord } from "@/lib/host";
+import { getListing, requestBooking, checkListing, money, type Listing, type BookingRequest } from "@/lib/market";
+import { getRecord, summary, mediators, type HostRecord } from "@/lib/host";
 import { photoUrl } from "@/lib/photos";
 import { useWallet } from "@/lib/useWallet";
 import { TEMPLATES, isLive, NEXT_NOTE, type Kind } from "@/lib/templates";
@@ -131,8 +131,50 @@ export default function ListingPage({ params }: { params: Promise<{ id: string }
             {s && <p style={{ fontSize: 14 }}>{s.returned === 0 ? "No finished stays yet. Nothing bad, but nothing proven either." : `${rec!.claimed} claims, ${rec!.upheld} upheld. ${s.cancelled} paid bookings cancelled. ${s.refused} guests refused the place on arrival.`}</p>}
             <a href={`/host/${l.host}`} style={{ color: "#fff", fontWeight: 700, fontSize: 14 }}>Full record</a>
           </div>
+          <CheckedCard l={l} me={w.address} onChange={setL} />
         </aside>
       </div>
     </main>
+  );
+}
+
+/**
+ * In-person checks: a mediator on the on-chain vetted list visited the place and vouches that this
+ * caretaker runs it. It does not prove legal ownership; it is the same trust step a good agent gives.
+ */
+function CheckedCard({ l, me, onChange }: { l: Listing; me?: string | null; onChange: (l: Listing) => void }) {
+  const [canCheck, setCanCheck] = useState(false);
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => {
+    if (!me || me === l.host) { setCanCheck(false); return; }
+    mediators().then((m) => setCanCheck(m.some((x) => x.who === me && x.status === 1))).catch(() => setCanCheck(false));
+  }, [me, l.host]);
+  const checks = l.checks ?? [];
+  const send = async () => {
+    setBusy(true); setErr(null);
+    try { onChange(await checkListing(me!, l.id, note)); setNote(""); } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
+  };
+  return (
+    <div className="card" style={{ marginTop: 14 }}>
+      <span className="faint" style={{ fontSize: 13, fontWeight: 600 }}>Checked in person</span>
+      {checks.length === 0 ? (
+        <p className="dim" style={{ fontSize: 14, margin: "6px 0 0" }}>No vetted mediator has visited this place yet. Rent still waits in the contract until you check in, and you can refuse the place on arrival.</p>
+      ) : checks.map((c) => (
+        <div key={c.who} style={{ marginTop: 8 }}>
+          <b style={{ fontSize: 15 }}>{c.name}</b> <span className="pill offered" style={{ fontSize: 11 }}>Vetted mediator</span>
+          <p style={{ fontSize: 14, margin: "4px 0 0" }}>{c.note}</p>
+          <span className="faint" style={{ fontSize: 12 }}>{new Date(c.at).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}. <a href="/mediators" style={{ color: "var(--cobalt)" }}>On the vetted list</a></span>
+        </div>
+      ))}
+      {canCheck && (
+        <div style={{ marginTop: 12 }}>
+          <textarea className="addr" rows={3} placeholder="What you checked: you visited, met the caretaker, saw the landlord's letter or management agreement…" value={note} onChange={(e) => setNote(e.target.value)} style={{ fontFamily: "var(--body)" }} />
+          <button className="btn small" style={{ marginTop: 8 }} disabled={busy || note.trim().length < 20} onClick={send}>{busy ? "Approve the sign-in in your wallet…" : "I visited this place"}</button>
+          {err && <div className="note bad" style={{ marginTop: 8 }}>{err}</div>}
+        </div>
+      )}
+    </div>
   );
 }

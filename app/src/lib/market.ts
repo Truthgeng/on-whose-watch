@@ -8,7 +8,9 @@ export interface Listing {
   cover?: string; updatedAt?: number;
   /** Dates already promised to other guests, from the server. */
   taken?: { checkIn: string; checkOut: string }[];
+  checks?: { who: string; name: string; note: string; at: number }[];
 }
+export const checkListing = (address: string, id: string, note: string) => api<Listing>(`/api/listings/${id}/check`, { method: "POST", body: JSON.stringify({ note }) }, address);
 export interface BookingRequest {
   id: string; listingId: string; listingTitle: string; host: string; guest: string;
   checkIn: string; checkOut: string; nights: number; rent: number; deposit: number; currency: "usd" | "usdc";

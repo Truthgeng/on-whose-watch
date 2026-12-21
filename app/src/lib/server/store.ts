@@ -8,7 +8,10 @@ export interface Listing {
   description: string; items: string[]; photos: string[]; sample: boolean; createdAt: number;
   /** Optional main photo of the whole place, shown first. */
   cover?: string; updatedAt?: number;
+  /** Vetted mediators who visited the place and vouch that the caretaker runs it. */
+  checks?: Check[];
 }
+export interface Check { who: string; name: string; note: string; at: number }
 export interface BookingRequest {
   id: string; listingId: string; listingTitle: string; host: string; guest: string;
   checkIn: string; checkOut: string; nights: number; rent: number; deposit: number; currency: "usd" | "usdc";

@@ -380,3 +380,4 @@ select, input[type=number] { font: 600 15px var(--body); color: var(--ink); back
 
 .kindtag { display: inline-block; font: 700 12px var(--body); padding: 4px 10px; border-radius: 999px; background: var(--paper); color: var(--ink2); margin-bottom: 10px; }
 .kind.lead .kindtag { background: var(--key); color: var(--ink); }
+.checktag { position: absolute; right: 12px; top: 12px; font: 700 12px var(--body); font-style: normal; padding: 5px 10px; border-radius: 999px; background: #1fd89a; color: #0e1240; }

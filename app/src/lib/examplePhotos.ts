@@ -75,6 +75,54 @@ export const EXAMPLE_PHOTOS: Record<string, { place: string; cover: string; item
       "Clean restroom with tiled walls, sinks and mirrors.",
     ],
   },
+  vi1bed01: {
+    place: "a modern furnished 1-bedroom serviced apartment in a high-rise on Victoria Island, Lagos: white walls, light oak floors, floor-to-ceiling windows with a city and lagoon view",
+    cover: "The open-plan living room: a cream sofa, a round coffee table, a wall TV, a split air conditioner, and floor-to-ceiling windows with a view over Victoria Island towers and the lagoon.",
+    items: [
+      "A bedside lamp with a white shade switched on beside a neatly made king bed with white linen.",
+      "A 50-inch smart TV on the living room wall above a slim console.",
+      "A white split air conditioner on the bedroom wall, remote on the bedside table.",
+      "A modern kitchen with a built-in gas hob, oven and a breakfast bar.",
+      "A bright bathroom with a glass shower, white toilet and a stone basin.",
+      "Apartment keys and a building access card on the kitchen counter.",
+    ],
+  },
+  ikoyi3bd1: {
+    place: "a spacious 3-bedroom family apartment in a quiet gated estate in Ikoyi, Lagos: high ceilings, marble-look floor tiles, tall windows onto a leafy garden",
+    cover: "The large living room: two grey sofas facing each other, a dining table for six, a big wall TV, ceiling air conditioners, tall windows looking onto a green garden.",
+    items: [
+      "A pair of bedside lamps switched on either side of a made double bed in the main bedroom.",
+      "A 65-inch smart TV on the living room wall above a long wooden unit.",
+      "A white split air conditioner above a bedroom window, remote on the dresser.",
+      "A large fitted kitchen with a five-burner gas cooker, island and fridge.",
+      "A master bathroom with a bathtub, separate shower and double basins.",
+      "A bunch of house keys and a gate remote on a console table in the hallway.",
+    ],
+  },
+  ikejagr1: {
+    place: "a clean 1-bedroom serviced apartment in a small block in Ikeja GRA, Lagos: beige walls, grey floor tiles, simple modern furniture",
+    cover: "The living room: a brown two-seater sofa, a small dining table for two, a wall TV and a split air conditioner, with a window onto a quiet street with trees.",
+    items: [
+      "A small bedside lamp switched on next to a made double bed.",
+      "A 43-inch smart TV on a low stand in the living room.",
+      "A split air conditioner above the bedroom door, remote beside it.",
+      "A compact kitchen with a four-burner gas cooker and a small fridge.",
+      "A tiled bathroom with a shower, toilet and basin.",
+      "Door keys on a wooden key holder by the entrance.",
+    ],
+  },
+  sangtd2b: {
+    place: "a newly built 2-bedroom flat in a gated estate in Sangotedo, Ajah, Lagos: fresh white paint, cream floor tiles, simple new furniture",
+    cover: "The living room: a black faux-leather sofa set, a centre table, a standing fan and a wall TV, with a window showing the estate's paved road and new houses.",
+    items: [
+      "A simple bedside lamp on a side table beside a made double bed.",
+      "A 43-inch smart TV mounted above a small TV stand.",
+      "A split air conditioner in the bedroom with the remote on the bed.",
+      "A kitchen with a gas cooker, a gas cylinder beside it and white cabinets.",
+      "A tiled bathroom with a shower, toilet and a water heater.",
+      "A set of flat keys and an estate gate pass card on a shelf.",
+    ],
+  },
 };
 
 export const photoPrompt = (id: string, shot: string) => `${phone} The subject is ${EXAMPLE_PHOTOS[id].place}. ${shot}`;

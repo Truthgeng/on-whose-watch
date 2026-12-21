@@ -129,5 +129,81 @@ export const EXAMPLES: Example[] = [
       "a3952bb01a6f812330925faf3263c3f4682799a1629b27ed4ace602a7ef86f89"
     ],
     "cover": "3d30b694bb6dfac9bea1eeed30db340226fca4c4080e42f4e8c5a5e1c7e7f274"
+  },
+  {
+    "id": "vi1bed01",
+    "slot": 6,
+    "kind": "shortlet",
+    "currency": "usd",
+    "title": "1-bed with lagoon view, Victoria Island",
+    "area": "Victoria Island, Lagos",
+    "price": 110,
+    "deposit": 150,
+    "description": "A serviced 1-bedroom on the 9th floor of a tower off Adeola Odeku Street, with a view over the lagoon. 24-hour power, lift, gym, fibre wifi, DSTV and a fitted kitchen. Walking distance to offices and restaurants on Victoria Island. Up to 2 guests. Check-in from 2pm, checkout by 12 noon. No parties.",
+    "photos": [
+      "l0_0.jpg",
+      "l0_1.jpg",
+      "l0_2.jpg",
+      "l0_3.jpg",
+      "l0_4.jpg",
+      "l0_5.jpg"
+    ]
+  },
+  {
+    "id": "ikoyi3bd1",
+    "slot": 7,
+    "kind": "shortlet",
+    "currency": "usd",
+    "title": "3-bed family apartment with garden, Ikoyi",
+    "area": "Ikoyi, Lagos",
+    "price": 230,
+    "deposit": 300,
+    "description": "A large 3-bedroom apartment in a quiet gated estate in Ikoyi, good for families and small groups. All bedrooms en-suite, a big living and dining room, a garden view, 24-hour power and security, and a parking space for two cars. Up to 6 guests. Check-in from 2pm, checkout by 12 noon. No events.",
+    "photos": [
+      "l0_0.jpg",
+      "l0_1.jpg",
+      "l0_2.jpg",
+      "l0_3.jpg",
+      "l0_4.jpg",
+      "l0_5.jpg"
+    ]
+  },
+  {
+    "id": "ikejagr1",
+    "slot": 8,
+    "kind": "shortlet",
+    "currency": "usd",
+    "title": "1-bed near the airport, Ikeja GRA",
+    "area": "Ikeja GRA, Lagos",
+    "price": 70,
+    "deposit": 70,
+    "description": "A clean, quiet 1-bedroom in Ikeja GRA, about 15 minutes from the airport, so it suits short business trips and early flights. Power from the estate supply with inverter backup, wifi, DSTV and a small kitchen. Up to 2 guests. Check-in from 1pm, checkout by 11am.",
+    "photos": [
+      "l0_0.jpg",
+      "l0_1.jpg",
+      "l0_2.jpg",
+      "l0_3.jpg",
+      "l0_4.jpg",
+      "l0_5.jpg"
+    ]
+  },
+  {
+    "id": "sangtd2b",
+    "slot": 9,
+    "kind": "shortlet",
+    "currency": "usd",
+    "title": "New 2-bed in a gated estate, Sangotedo",
+    "area": "Sangotedo, Ajah, Lagos",
+    "price": 55,
+    "deposit": 60,
+    "description": "A newly finished 2-bedroom flat in a gated estate off the Lekki-Epe Expressway, good value for longer stays and families visiting the Ajah side. Prepaid power with a backup generator for the estate, wifi, and a fitted kitchen. Up to 4 guests. Check-in from 1pm, checkout by 11am. Discounts for stays of a week or more.",
+    "photos": [
+      "l0_0.jpg",
+      "l0_1.jpg",
+      "l0_2.jpg",
+      "l0_3.jpg",
+      "l0_4.jpg",
+      "l0_5.jpg"
+    ]
   }
 ];

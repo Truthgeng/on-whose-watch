@@ -40,7 +40,7 @@ export async function POST(req: Request) {
         id: x.id, host: host.publicKey(), kind: x.kind, unit: t.unit, currency: x.currency, price: x.price, deposit: x.deposit,
         items: t.items, photos: await Promise.all(x.photos.map(photo)), cover: x.cover ? await photo(x.cover) : undefined,
         title: x.title, area: x.area, description: x.description, sample: true,
-        createdAt: old?.createdAt ?? Date.now(), updatedAt: Date.now(),
+        createdAt: old?.createdAt ?? Date.now(), updatedAt: Date.now(), checks: old?.checks,
       };
       await saveListing(l);
       done.push(x.id);
