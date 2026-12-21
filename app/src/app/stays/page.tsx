@@ -28,7 +28,9 @@ export default function Stays() {
     if (!all) return;
     [...new Set(all.map((l) => l.host))].forEach((h) => getRecord(h).then((r) => setRecs((p) => ({ ...p, [h]: r }))).catch(() => setRecs((p) => ({ ...p, [h]: null }))));
   }, [all]);
-  const shown = useMemo(() => (all ?? []).filter((l) => isLive(l.kind) && `${l.title} ${l.area} ${l.description}`.toLowerCase().includes(q.toLowerCase())), [all, q]);
+  const shown = useMemo(() => (all ?? []).filter((l) => isLive(l.kind) && `${l.title} ${l.area} ${l.description}`.toLowerCase().includes(q.toLowerCase()))
+    // Places checked in person first, then the longest-listed.
+    .sort((a, b) => ((b.checks ?? []).length > 0 ? 1 : 0) - ((a.checks ?? []).length > 0 ? 1 : 0) || a.createdAt - b.createdAt), [all, q]);
 
   return (
     <main className="wrap trymain">
