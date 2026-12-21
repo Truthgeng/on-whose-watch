@@ -50,7 +50,7 @@ export const EXAMPLES: Example[] = [
   },
   {
     "id": "17fa6r1o",
-    "slot": 0,
+    "slot": 2,
     "kind": "car",
     "currency": "usd",
     "title": "Toyota Corolla 2019, automatic, self-drive",
@@ -69,7 +69,7 @@ export const EXAMPLES: Example[] = [
   },
   {
     "id": "uviq3ydb",
-    "slot": 1,
+    "slot": 3,
     "kind": "shortlet",
     "currency": "usdc",
     "title": "Compact room, paid in USDC",
@@ -88,7 +88,7 @@ export const EXAMPLES: Example[] = [
   },
   {
     "id": "fx3kit01",
-    "slot": 1,
+    "slot": 4,
     "kind": "equipment",
     "currency": "usd",
     "title": "Sony FX3 cinema kit with 24-70mm lens",
@@ -106,7 +106,7 @@ export const EXAMPLES: Example[] = [
   },
   {
     "id": "hallopb1",
-    "slot": 0,
+    "slot": 5,
     "kind": "hall",
     "currency": "usd",
     "title": "Event hall for 200 guests",

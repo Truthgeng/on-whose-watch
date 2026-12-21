@@ -6,6 +6,8 @@ export interface Listing {
   price: number; deposit: number; currency: "usd" | "usdc";
   description: string; items: string[]; photos: string[]; sample: boolean; createdAt: number;
   cover?: string; updatedAt?: number;
+  /** Dates already promised to other guests, from the server. */
+  taken?: { checkIn: string; checkOut: string }[];
 }
 export interface BookingRequest {
   id: string; listingId: string; listingTitle: string; host: string; guest: string;

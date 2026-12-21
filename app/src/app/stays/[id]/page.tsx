@@ -24,14 +24,29 @@ export default function ListingPage({ params }: { params: Promise<{ id: string }
   const [done, setDone] = useState<BookingRequest | null>(null);
   const [fail, setFail] = useState<string | null>(null);
 
-  useEffect(() => { getListing(id).then((x) => { setL(x); getRecord(x.host).then(setRec).catch(() => {}); }).catch((e) => setErr(e.message)); }, [id]);
+  useEffect(() => { getListing(id).then((x) => {
+    setL(x); getRecord(x.host).then(setRec).catch(() => {});
+    // Start on the first free dates from tomorrow, at the usual length for this kind of rental.
+    const len = x.unit === "night" ? 2 : 1;
+    let start = new Date(Date.now() + 86_400_000);
+    for (let i = 0; i < 120; i++) {
+      const a = iso(start), b = iso(new Date(+start + len * 86_400_000));
+      if (!(x.taken ?? []).some((r) => a < r.checkOut && r.checkIn < b)) { setCheckIn(a); setCheckOut(b); break; }
+      start = new Date(+start + 86_400_000);
+    }
+  }).catch((e) => setErr(e.message)); }, [id]);
 
   if (err) return <main className="wrap trymain"><h1>Place not found</h1><p className="lede">{err}. <Link href="/stays">See all places</Link>.</p></main>;
   if (!l) return <main className="wrap trymain"><h1>Loading…</h1></main>;
 
   const t = TEMPLATES[(l.kind as Kind) in TEMPLATES ? (l.kind as Kind) : "shortlet"];
   const shots = [...(l.cover ? [{ hash: l.cover, label: "The place", cover: true }] : []), ...l.photos.map((h, i) => ({ hash: h, label: l.items[i], cover: false }))];
-  const nights = Math.max(0, Math.round((+new Date(checkOut) - +new Date(checkIn)) / 86_400_000));
+  const event = l.unit === "event";
+  const end = event ? iso(new Date(+new Date(checkIn) + 86_400_000)) : checkOut;
+  const nights = Math.max(0, Math.round((+new Date(end) - +new Date(checkIn)) / 86_400_000));
+  const clashes = (l.taken ?? []).find((r) => checkIn < r.checkOut && r.checkIn < end);
+  const labels = l.unit === "night" ? ["Check in", "Check out"] : l.unit === "day" ? ["Pick up", "Return"] : ["Event date", ""];
+  const nice = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short" });
   const rent = +(l.price * nights).toFixed(2);
   const s = rec ? summary(rec) : null;
   const mine = w.address === l.host;
@@ -41,7 +56,7 @@ export default function ListingPage({ params }: { params: Promise<{ id: string }
     setFail(null);
     try {
       setBusy("Signing in with your wallet. Approve the sign-in.");
-      const r = await (async () => { const x = requestBooking(w.address!, { listingId: l.id, checkIn, checkOut, message }); setBusy(l.sample ? "Sending your request. The example caretaker answers with an offer on-chain, about 15 seconds." : "Sending your request…"); return x; })();
+      const r = await (async () => { const x = requestBooking(w.address!, { listingId: l.id, checkIn, checkOut: end, message }); setBusy(l.sample ? "Sending your request. The example caretaker answers with an offer on-chain, about 15 seconds." : "Sending your request…"); return x; })();
       setDone(r);
     } catch (e) { setFail((e as Error).message); } finally { setBusy(null); }
   };
@@ -88,18 +103,20 @@ export default function ListingPage({ params }: { params: Promise<{ id: string }
               )
             ) : (
               <>
-                <div className="dates">
-                  <label>Check in<input type="date" className="addr" value={checkIn} min={iso(new Date())} onChange={(e) => setCheckIn(e.target.value)} /></label>
-                  <label>Check out<input type="date" className="addr" value={checkOut} min={checkIn} onChange={(e) => setCheckOut(e.target.value)} /></label>
+                <div className="dates" style={event ? { gridTemplateColumns: "1fr" } : undefined}>
+                  <label>{labels[0]}<input type="date" className="addr" value={checkIn} min={iso(new Date())} onChange={(e) => { setCheckIn(e.target.value); if (e.target.value >= checkOut) setCheckOut(iso(new Date(+new Date(e.target.value) + 86_400_000))); }} /></label>
+                  {!event && <label>{labels[1]}<input type="date" className="addr" value={checkOut} min={iso(new Date(+new Date(checkIn) + 86_400_000))} onChange={(e) => setCheckOut(e.target.value)} /></label>}
                 </div>
+                {(l.taken ?? []).length > 0 && <p className="faint" style={{ fontSize: 13, margin: "8px 0 0" }}>Already booked: {(l.taken ?? []).map((r) => event ? nice(r.checkIn) : `${nice(r.checkIn)} to ${nice(r.checkOut)}`).join(", ")}</p>}
+                {clashes && <p className="note bad" style={{ margin: "8px 0 0" }}>Those dates are already booked. Pick dates outside {nice(clashes.checkIn)}{event ? "" : ` to ${nice(clashes.checkOut)}`}.</p>}
                 <textarea className="addr" rows={3} placeholder="Message to the caretaker (optional)" value={message} onChange={(e) => setMessage(e.target.value)} style={{ marginTop: 10, fontFamily: "var(--body)" }} />
                 <div className="money" style={{ margin: "14px 0" }}>
-                  <div><span>{nights} {t.unit}{nights === 1 ? "" : "s"} rent</span><b>{money(rent, l.currency)}</b></div>
+                  <div><span>{event ? "Hall hire, 1 event" : `${nights} ${t.unit}${nights === 1 ? "" : "s"}`}</span><b>{money(rent, l.currency)}</b></div>
                   <div><span>Deposit, comes back</span><b>{money(l.deposit, l.currency)}</b></div>
                   <div><span>Paid into the contract</span><b>{money(rent + l.deposit, l.currency)}</b></div>
                 </div>
                 {!w.address ? <WalletPanel w={w} label="Connect wallet to request" /> : (
-                  <button className="btn big" style={{ width: "100%" }} disabled={!!busy || nights < 1} onClick={send}>{busy ? <><span className="spin" />Working…</> : "Request to book"}</button>
+                  <button className="btn big" style={{ width: "100%" }} disabled={!!busy || nights < 1 || !!clashes} onClick={send}>{busy ? <><span className="spin" />Working…</> : "Request to book"}</button>
                 )}
                 {busy && <p className="faint" style={{ fontSize: 13, marginTop: 8 }}>{busy}</p>}
                 {fail && <div className="note bad">{fail}</div>}

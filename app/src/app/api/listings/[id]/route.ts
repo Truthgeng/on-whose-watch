@@ -1,5 +1,6 @@
 import { who, fail, HttpError } from "@/lib/server/auth";
 import { listing, saveListing, removeListing } from "@/lib/server/store";
+import { taken } from "@/lib/server/availability";
 export const dynamic = "force-dynamic";
 
 type Ctx = { params: Promise<{ id: string }> };
@@ -8,7 +9,7 @@ const hash = (h: unknown) => typeof h === "string" && /^[0-9a-f]{64}$/.test(h);
 export async function GET(_req: Request, ctx: Ctx) {
   try {
     const l = await listing((await ctx.params).id);
-    return l ? Response.json(l) : Response.json({ error: "No such listing" }, { status: 404 });
+    return l ? Response.json({ ...l, taken: await taken(l.id) }) : Response.json({ error: "No such listing" }, { status: 404 });
   } catch (e) { return fail(e); }
 }
 

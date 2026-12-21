@@ -19,6 +19,7 @@ export async function POST(req: Request) {
     const have = new Map((await listings()).map((l) => [l.id, l]));
     const photoCache = new Map<string, string>();
     const photo = async (file: string) => {
+      if (/^[0-9a-f]{64}$/.test(file)) return file; // already stored, such as a generated photo
       if (photoCache.has(file)) return photoCache.get(file)!;
       const r = await fetch(new URL(`/examples/${file}`, req.url), { cache: "no-store" });
       if (!r.ok) throw new Error(`Missing example photo ${file}`);

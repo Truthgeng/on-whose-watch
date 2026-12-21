@@ -37,6 +37,9 @@ function Answer({ r, me, onDone }: { r: BookingRequest; me: string; onDone: () =
     setErr(null);
     try {
       const l = await getListing(r.listingId);
+      // Check before anything goes on-chain, so a clash never leaves an offer behind.
+      const busyDates = (l.taken ?? []).find((x) => r.checkIn < x.checkOut && x.checkIn < r.checkOut);
+      if (busyDates) throw new Error(`You already offered ${busyDates.checkIn} to ${busyDates.checkOut} to another guest. Decline this request, or cancel that offer first.`);
       const t = TEMPLATES[(l.kind as Kind) in TEMPLATES ? (l.kind as Kind) : "shortlet"];
       const rules = quick ? t.rules : { ...t.rules, inspect_secs: REAL[l.kind as Kind].inspect, decide_secs: REAL[l.kind as Kind].decide, late_secs: REAL[l.kind as Kind].late };
       const tok = tokenOf(l.currency === "usdc" ? USDC_ID : DOLLAR_ID);

@@ -12,11 +12,13 @@
     "@creit.tech/stellar-wallets-kit": "^2.8.0",
     "@stellar/stellar-sdk": "17.5.0",
     "@vercel/blob": "^3.0.0",
+    "ai": "^7.1.16",
     "buffer": "6.0.3",
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "server-only": "^0.0.1"
+    "server-only": "^0.0.1",
+    "sharp": "^0.35.6"
   },
   "devDependencies": {
     "@types/node": "22.19.3",
