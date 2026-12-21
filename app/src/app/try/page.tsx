@@ -542,7 +542,7 @@ export default function Try() {
                   <b>{verdict.title}</b><p className="dim" style={{ margin: "6px 0 0" }}>{verdict.body}</p>
                 </div>
               )}
-              <div className="row" style={{ marginTop: 14 }}><a className="btn small" href={`/stay/${s.stay}/receipt`} target="_blank" rel="noreferrer">See the receipt</a><a className="btn ghost small" href={`/stay/${s.stay}/agreement`} target="_blank" rel="noreferrer">See the signed agreement</a><a className="btn ghost small" href={`/host/${addr.caretaker}`} target="_blank" rel="noreferrer">Caretaker&apos;s record</a><button className="btn ghost small" onClick={() => restart()}>Run another stay</button></div>
+              <div className="row" style={{ marginTop: 14 }}><a className="btn small" style={{ color: "#fff" }} href={`/stay/${s.stay}/receipt`} target="_blank" rel="noreferrer">See the receipt</a><a className="btn ghost small" href={`/stay/${s.stay}/agreement`} target="_blank" rel="noreferrer">See the signed agreement</a><a className="btn ghost small" href={`/host/${addr.caretaker}`} target="_blank" rel="noreferrer">Caretaker&apos;s record</a><button className="btn ghost small" onClick={() => restart()}>Run another stay</button></div>
             </Card>
           )}
         </div>
