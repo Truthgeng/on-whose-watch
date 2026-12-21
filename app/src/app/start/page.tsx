@@ -4,8 +4,9 @@ import { useRouter } from "next/navigation";
 import { StrKey } from "@stellar/stellar-sdk";
 import { Buffer } from "buffer";
 import { TEMPLATES, type Kind } from "@/lib/templates";
-import { WATCH_ID, NAIRA_ID, call, fund, ledgerTime } from "@/lib/watch";
-import { tokenOf, USDC_ID } from "@/lib/token";
+import { WATCH_ID, call, fund, ledgerTime } from "@/lib/watch";
+import { tokenOf, USDC_ID, DOLLAR_TOKEN } from "@/lib/token";
+import MediatorPicker from "@/components/MediatorPicker";
 import { guestHistory } from "@/lib/host";
 import { walletSigner } from "@/lib/wallet";
 import { useWallet } from "@/lib/useWallet";
@@ -33,15 +34,24 @@ export default function Start() {
   const [mediator, setMediator] = useState("");
   const [quick, setQuick] = useState(true);
   const [usdc, setUsdc] = useState(false);
-  const tok = tokenOf(usdc ? USDC_ID : NAIRA_ID);
+  const tok = tokenOf(usdc ? USDC_ID : DOLLAR_TOKEN);
   const fmt = tok.fmt;
-  const maxDeposit = usdc ? 9 : 1_000_000;
+  const maxDeposit = usdc ? 9 : 10_000;
+  const [rent, setRent] = useState(t.rent);
+  const [ahead, setAhead] = useState(true);
+  const [checkIn, setCheckIn] = useState("");
   const [gh, setGh] = useState<{ stays: number; withClaims: number } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
   useEffect(() => { setName(t.thing); setPhotos(Array(t.items.length).fill(null)); }, [kind, t]);
-  useEffect(() => { setDeposit(usdc ? 5 : t.deposit); }, [usdc, kind, t]);
+  useEffect(() => { setDeposit(usdc ? 5 : t.deposit); setRent(usdc ? 3 : t.rent); }, [usdc, kind, t]);
+  // Default check-in: two minutes from now with quick timers, tomorrow at 2pm otherwise.
+  useEffect(() => {
+    const d = new Date(); if (quick) d.setMinutes(d.getMinutes() + 2); else { d.setDate(d.getDate() + 1); d.setHours(14, 0, 0, 0); }
+    const pad = (n: number) => String(n).padStart(2, "0");
+    setCheckIn(`${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`);
+  }, [quick]);
   useEffect(() => {
     setGh(null);
     if (StrKey.isValidEd25519PublicKey(guest.trim())) guestHistory(guest.trim()).then(setGh).catch(() => {});
@@ -67,9 +77,9 @@ export default function Start() {
     !me ? "Connect your wallet first."
     : photos.some((p) => !p) ? "Add a photo of every item."
     : !valid(guest) ? "Paste the guest's Stellar address (starts with G)."
-    : !valid(mediator) ? "Paste the mediator's Stellar address."
+    : !valid(mediator) ? "Choose a mediator."
     : new Set([me, guest.trim(), mediator.trim()]).size < 3 ? "Caretaker, guest and mediator must be three different wallets."
-    : deposit <= 0 || deposit > maxDeposit ? `Deposit must be more than 0 and at most ${fmt(maxDeposit)} on testnet.`
+    : deposit <= 0 || rent < 0 || deposit + rent > maxDeposit ? `Rent plus deposit must be more than 0 and at most ${fmt(maxDeposit)} on testnet.`
     : null;
 
   const go = async () => {
@@ -85,9 +95,10 @@ export default function Start() {
       });
       setBusy("Sending the offer (approve 2 of 2)");
       const lt = await ledgerTime();
+      const ci = ahead ? Math.max(lt + 30, Math.floor(new Date(checkIn).getTime() / 1000)) : 0;
       const o = await call<bigint>(WATCH_ID, sg, "offer", {
         thing: created.value,
-        terms: { guest: guest.trim(), mediator: mediator.trim(), token: tok.id, deposit: tok.to(deposit), return_by: BigInt(lt + (quick ? 3600 : 14 * 86400)) },
+        terms: { guest: guest.trim(), mediator: mediator.trim(), token: tok.id, deposit: tok.to(deposit), rent: tok.to(rent), check_in: BigInt(ci), return_by: BigInt((ci || lt) + (quick ? 3600 : 14 * 86400)) },
         photos: photos.map((p) => Buffer.from(p!.hash, "hex")),
       });
       router.push(`/stay/${o.value}?new=1`);
@@ -98,8 +109,8 @@ export default function Start() {
 
   return (
     <main className="wrap trymain">
-      <h1>Start a real stay</h1>
-      <p className="lede">For three people on three devices. You are the caretaker. You list the place, then send one link to the guest and to the mediator you both trust. Each of them opens it and connects their own wallet. Everything runs on Stellar testnet with test money.</p>
+      <h1>Offer a stay to someone you know</h1>
+      <p className="lede">For a guest who already found you. You are the caretaker: photograph the place, set the rent and deposit, and send one link to the guest. Strangers can find your place instead if you <a href="/list">list it</a>. Testnet only, with test money.</p>
 
       <div className="trygrid" style={{ gridTemplateColumns: "minmax(0,1fr) 340px" }}>
         <div>
@@ -116,7 +127,7 @@ export default function Start() {
             </div>
             <div className="fields" style={{ marginTop: 14 }}>
               <input value={name} onChange={(e) => setName(e.target.value)} aria-label="Name of the place or item" style={{ flex: "1 1 240px", font: "600 15px var(--body)", background: "var(--paper)", border: 0, boxShadow: "inset 0 0 0 2px var(--line)", borderRadius: 12, padding: "11px 13px" }} />
-              <label className="dim" style={{ display: "flex", alignItems: "center", gap: 8 }}>Deposit<input type="number" value={deposit} min={1} max={maxDeposit} step={usdc ? 0.5 : 1000} onChange={(e) => setDeposit(Number(e.target.value))} style={{ width: 130 }} />{usdc ? "USDC" : "₦"}</label>
+              
             </div>
             <div className="items">
               {t.items.map((it, i) => (
@@ -134,17 +145,27 @@ export default function Start() {
           </div>
 
           <div className={`card stepcard ${problem ? (me ? "now" : "") : "now"}`}>
-            <div className="stephead"><h3>3. Deposit, guest and mediator</h3><span className="who"><span className="av caretaker">C</span>Caretaker</span></div>
-            <p className="dim">Ask each of them for their Stellar wallet address. The mediator only acts if you claim damage and the guest disagrees. Set the deposit to at least what your most expensive item would cost to fix, because a claim can never be more than the deposit.</p>
+            <div className="stephead"><h3>3. Money, guest and mediator</h3><span className="who"><span className="av caretaker">C</span>Caretaker</span></div>
+            <p className="dim">Set the deposit to at least what your most expensive item would cost to fix, because a claim can never be more than the deposit.</p>
             <div className="tabs" style={{ marginTop: 14 }}>
-              <button className={`tab ${!usdc ? "on" : ""}`} onClick={() => setUsdc(false)} disabled={!!busy}>Deposit in test naira</button>
-              <button className={`tab ${usdc ? "on" : ""}`} onClick={() => setUsdc(true)} disabled={!!busy}>Deposit in USDC, guest pays in naira</button>
+              <button className={`tab ${!usdc ? "on" : ""}`} onClick={() => setUsdc(false)} disabled={!!busy}>Play dollars</button>
+              <button className={`tab ${usdc ? "on" : ""}`} onClick={() => setUsdc(true)} disabled={!!busy}>USDC, guest pays by bank transfer</button>
             </div>
-            <p className="faint" style={{ fontSize: 13, marginTop: 8 }}>{usdc ? "The guest pays by bank transfer through a payment provider and the deposit is held as USDC, so its value does not move with the naira. On testnet the provider is Stellar's test anchor, which caps a deposit at 10 USDC." : "Play money anyone can mint, so the demo needs nothing else."}</p>
+            <p className="faint" style={{ fontSize: 13, marginTop: 8 }}>{usdc ? "The guest pays a payment provider by bank transfer and receives USDC. On testnet the provider is Stellar's test anchor, which sends at most 9 USDC each time, so keep rent plus deposit at 9 or less." : "Play money anyone can mint, so testing needs nothing else."}</p>
+            <div className="fields" style={{ marginTop: 12 }}>
+              <label className="dim" style={{ display: "flex", alignItems: "center", gap: 8 }}>Rent for the stay<input type="number" value={rent} min={0} step={usdc ? 0.5 : 5} onChange={(e) => setRent(Number(e.target.value))} style={{ width: 110 }} />{usdc ? "USDC" : "$"}</label>
+              <label className="dim" style={{ display: "flex", alignItems: "center", gap: 8 }}>Deposit<input type="number" value={deposit} min={1} step={usdc ? 0.5 : 5} onChange={(e) => setDeposit(Number(e.target.value))} style={{ width: 110 }} />{usdc ? "USDC" : "$"}</label>
+            </div>
+            <label className="flag" style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 12, fontSize: 14 }}>
+              <input type="checkbox" checked={ahead} onChange={(e) => setAhead(e.target.checked)} />
+              Guest books ahead and pays now. Rent reaches you at check-in.
+            </label>
+            {ahead && <label className="dim" style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 8, fontSize: 14 }}>Check-in from<input type="datetime-local" className="addr" style={{ width: 230 }} value={checkIn} onChange={(e) => setCheckIn(e.target.value)} /></label>}
             <div style={{ display: "grid", gap: 10, marginTop: 14 }}>
               <input placeholder="Guest's wallet address (G…)" value={guest} onChange={(e) => setGuest(e.target.value)} className="addr" />
               {gh && <p className="faint" style={{ fontSize: 13, margin: 0 }}>{gh.stays === 0 ? "This guest's wallet has no past stays." : `This guest has ${gh.stays} past stay(s), ${gh.withClaims} with a damage claim.`}</p>}
-              <input placeholder="Mediator's wallet address (G…)" value={mediator} onChange={(e) => setMediator(e.target.value)} className="addr" />
+              <b style={{ fontSize: 14, marginTop: 6 }}>Mediator</b>
+              <MediatorPicker value={mediator} onChange={setMediator} exclude={[me ?? "", guest.trim()]} />
             </div>
             <label className="flag" style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 14, fontSize: 14 }}>
               <input type="checkbox" checked={quick} onChange={(e) => setQuick(e.target.checked)} />
@@ -152,7 +173,7 @@ export default function Start() {
             </label>
             {err && <div className="note bad">{err}</div>}
             <div className="row" style={{ marginTop: 16 }}>
-              <button className="btn big" disabled={!!problem || !!busy} onClick={go}>{busy && <span className="spin" />}{busy ?? `List and send offer for ${fmt(deposit)}`}</button>
+              <button className="btn big" disabled={!!problem || !!busy} onClick={go}>{busy && <span className="spin" />}{busy ?? `Send offer: ${fmt(rent)} rent, ${fmt(deposit)} deposit`}</button>
               {problem && <span className="faint" style={{ fontSize: 14 }}>{problem}</span>}
             </div>
           </div>
@@ -163,7 +184,8 @@ export default function Start() {
             <span className="faint" style={{ fontSize: 13, fontWeight: 600 }}>How a real stay works</span>
             <ol className="howlist">
               <li><b>You</b> list it and send the link.</li>
-              <li><b>The guest</b> opens it, gets test naira, checks each item and pays.</li>
+              <li><b>The guest</b> opens it, books and pays rent and deposit into the contract.</li>
+              <li><b>At check-in</b> they photograph each item, and the rent reaches you.</li>
               <li><b>At checkout</b> the guest photographs every item and hands back.</li>
               <li><b>You</b> accept or claim before the clock runs out.</li>
               <li><b>The mediator</b> decides only if there is a claim.</li>

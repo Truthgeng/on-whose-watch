@@ -1,12 +1,16 @@
 import { ERRORS_LIST } from "./errors";
 
-const WATCH = "CBUBQN5FBCUH7ELDTRFH2VAUIKEDZ5YUXDBNDNXDZMSFZ3NL6ZKLRDNK";
+const WATCH = "CAUMNQSGVYPZLTX4WULBWWF33PFUJCB7TYHL5EEUJQ4SEDJTVSPSWABY";
 
 const STEPS: [string, string, string][] = [
   ["create(host, name, kind, items, rules)", "Host", "Registers the thing with its checklist and rules: inspection window, decision window, late-bill window and share, and whether it can be passed on."],
   ["offer(thing, terms, photos)", "Host", "One photo fingerprint per item, plus the guest, mediator, token, deposit and return time."],
-  ["accept(stay, photos, faults)", "Guest", "Guest's own photos, items already faulty, and the deposit. From here it is the guest's watch."],
-  ["agree_faults(stay)", "Host", "Only needed if the guest marked faults. Those items can never be claimed for."],
+  ["book(stay)", "Guest", "Pays rent and deposit into the contract ahead of check-in. Nothing reaches the host yet."],
+  ["accept(stay, photos, faults)", "Guest", "Check-in: the guest's own photos and items already faulty. The rent reaches the host and it is the guest's watch. Without booking first, this also takes the payment."],
+  ["refuse_arrival(stay, evidence)", "Guest", "At check-in, instead of accepting: not as described. The deposit comes back and the mediator decides the rent."],
+  ["no_show(stay)", "Anyone", "After the arrival window with no check-in: the host keeps the rent, the guest gets the deposit back."],
+  ["agree_faults(stay)", "Host", "Only needed if the guest marked faults. Those items can never be claimed for, and the rent is released."],
+  ["cancel(stay, by)", "Host or guest", "Everything paid goes back. A host cancelling a paid booking shows on their record; a guest can cancel only before check-in."],
   ["pass_on(stay, to) / take_over(stay)", "Holder, then next", "Hand the watch to someone else, such as a planner to a vendor. Both sign."],
   ["hand_back(stay, photos)", "Holder", "Checkout photos. The inspection clock starts."],
   ["accept_back(stay)", "Host", "All good. Watch back to the host, deposit back to the guest."],
@@ -53,7 +57,7 @@ const who = (await watch.who_at({ thing, at: BigInt(fineDate) })).result;`}</pre
       <section className="sec" style={{ paddingTop: 40 }}>
         <h2>What you get for free</h2>
         <div className="market">
-          <div><h3>Host records</h3><p><code>get_record(host)</code> returns accepted, silent, claimed and upheld counts. Link to <code>/host/&lt;address&gt;</code> or embed <code>/api/badge/&lt;address&gt;</code> as an image.</p></div>
+          <div><h3>Host records</h3><p><code>get_record(host)</code> returns accepted, silent, claimed, upheld, cancelled and refused counts. Link to <code>/host/&lt;address&gt;</code> or embed <code>/api/badge/&lt;address&gt;</code> as an image.</p></div>
           <div><h3>Receipts</h3><p>Every stay has a printable receipt at <code>/stay/&lt;id&gt;/receipt</code>, built from the contract&apos;s own <code>paid</code> and <code>watch_passed</code> events.</p></div>
           <div><h3>Photo storage</h3><p>POST a JPEG to <code>/api/photo</code>. It is stored under its SHA-256, the same fingerprint you pass to <code>offer</code>, <code>accept</code> and <code>hand_back</code>.</p></div>
         </div>

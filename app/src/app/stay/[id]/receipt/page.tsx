@@ -6,12 +6,12 @@ import { photoUrl, hexOf } from "@/lib/photos";
 import { tokenOf } from "@/lib/token";
 
 type Addr = string;
-interface Stay { thing: bigint; terms: { guest: Addr; mediator: Addr; token: Addr; deposit: bigint; return_by: bigint }; step: number; faults: number[]; started_at: bigint; returned_at: bigint; claims: { item: number; amount: bigint; late: boolean; happened_at: bigint }[] }
+interface Stay { thing: bigint; terms: { guest: Addr; mediator: Addr; token: Addr; deposit: bigint; rent: bigint; check_in: bigint; return_by: bigint }; vetted: boolean; step: number; faults: number[]; started_at: bigint; returned_at: bigint; claims: { item: number; amount: bigint; late: boolean; happened_at: bigint }[] }
 interface Thing { host: Addr; name: string; kind: string; items: string[]; log_len: number }
 interface Ev { tx: string; at: number; to?: Addr; amount?: number; holder?: Addr }
 
 const when = (s: number) => (s ? new Date(s * 1000).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : "Not yet");
-const OUTCOME = ["Waiting for the guest", "Waiting for the caretaker to agree faults", "With the guest", "Being inspected", "Claim open", "Late bills window open", "Closed", "Cancelled"];
+const OUTCOME = ["Waiting for the guest", "Waiting for the caretaker to agree faults", "With the guest", "Being inspected", "Claim open", "Late bills window open", "Closed", "Cancelled", "Booked, waiting for check-in", "Refused on arrival, mediator deciding"];
 
 /** Reads the contract's own payment and handover events for this stay, with their transactions. */
 async function events(stay: bigint, thing: bigint, startedAt: number, toAmount: (b: bigint) => number): Promise<{ paid: Ev[]; passed: Ev[] }> {
@@ -75,6 +75,7 @@ export default function Receipt({ params }: { params: Promise<{ id: string }> })
   const tok = tokenOf(stay.terms.token);
   const fmt = tok.fmt;
   const deposit = tok.from(stay.terms.deposit);
+  const rent = tok.from(stay.terms.rent);
   const toGuest = ev?.paid.filter((p) => p.to === stay.terms.guest).reduce((a, p) => a + p.amount!, 0) ?? 0;
   const toHost = ev?.paid.filter((p) => p.to === thing.host).reduce((a, p) => a + p.amount!, 0) ?? 0;
   const step = Number(stay.step);
@@ -94,7 +95,7 @@ export default function Receipt({ params }: { params: Promise<{ id: string }> })
       </div>
 
       <section className="rsec rmoney">
-        <div><span>Deposit paid</span><b>{fmt(deposit)}</b></div>
+        <div><span>{rent > 0 ? `Rent ${fmt(rent)} + deposit ${fmt(deposit)}` : "Deposit paid"}</span><b>{fmt(deposit + rent)}</b></div>
         <div><span>Back to the guest</span><b>{ev ? fmt(toGuest) : "…"}</b></div>
         <div><span>Paid to the caretaker</span><b>{ev ? fmt(toHost) : "…"}</b></div>
       </section>
@@ -104,7 +105,7 @@ export default function Receipt({ params }: { params: Promise<{ id: string }> })
         <h2>People</h2>
         <table className="rtable"><tbody>
           {[["Caretaker", thing.host], ["Guest", stay.terms.guest], ["Mediator", stay.terms.mediator]].map(([r, a]) => (
-            <tr key={r}><td>{r}</td><td className="mono">{a}</td></tr>
+            <tr key={r}><td>{r}{r === "Mediator" ? (stay.vetted ? " (vetted)" : " (not vetted)") : ""}</td><td className="mono">{a}</td></tr>
           ))}
         </tbody></table>
       </section>

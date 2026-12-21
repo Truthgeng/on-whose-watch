@@ -6,7 +6,10 @@ export interface Template {
   label: string;
   thing: string;
   items: string[];
-  deposit: number; // naira
+  deposit: number; // dollars
+  /** Rent per night or per day, in dollars. */
+  rent: number;
+  unit: string;
   /** Real-world rules, as a host would set them. */
   real: { inspect: string; late?: string; passOn: boolean };
   /** Rules used on testnet so a demo finishes in minutes. */
@@ -20,7 +23,9 @@ export const TEMPLATES: Record<Kind, Template> = {
     label: "Shortlet",
     thing: "2-bed apartment, Lekki Phase 1",
     items: ["Bedside lamp", "Smart TV", "AC and remote", "Gas cooker", "Bathroom fittings", "Keys and access card"],
-    deposit: 150_000,
+    deposit: 100,
+    rent: 60,
+    unit: "night",
     real: { inspect: "30 minutes", passOn: false },
     rules: { inspect_secs: 90, decide_secs: 600, late_secs: 0, late_hold_bps: 0, can_pass: false },
     note: "Nothing can be claimed once the caretaker's 30 minutes are over.",
@@ -30,7 +35,9 @@ export const TEMPLATES: Record<Kind, Template> = {
     label: "Car hire",
     thing: "Toyota Corolla 2019, LND 482 KJ",
     items: ["Body and paint", "Windscreen", "Tyres and spare", "Fuel level", "Mileage", "Interior"],
-    deposit: 200_000,
+    deposit: 150,
+    rent: 45,
+    unit: "day",
     real: { inspect: "15 minutes", late: "7 days, 20% kept back", passOn: false },
     rules: { inspect_secs: 60, decide_secs: 600, late_secs: 300, late_hold_bps: 2000, can_pass: false },
     note: "A traffic fine can arrive later, but only counts if it is dated during your hire.",
@@ -40,7 +47,9 @@ export const TEMPLATES: Record<Kind, Template> = {
     label: "Equipment",
     thing: "Sony FX3 camera kit",
     items: ["Camera body (serial)", "Lens", "Batteries x3", "Charger", "Switches on and records"],
-    deposit: 300_000,
+    deposit: 200,
+    rent: 35,
+    unit: "day",
     real: { inspect: "1 hour", passOn: false },
     rules: { inspect_secs: 90, decide_secs: 600, late_secs: 0, late_hold_bps: 0, can_pass: false },
     note: "The last check is that it switches on, so a dead camera is caught at handback.",
@@ -50,7 +59,9 @@ export const TEMPLATES: Record<Kind, Template> = {
     label: "Event hall",
     thing: "Hall B, Victoria Island",
     items: ["Chairs (200)", "Tables (20)", "Sound system", "Stage lights", "Toilets"],
-    deposit: 250_000,
+    deposit: 180,
+    rent: 250,
+    unit: "event",
     real: { inspect: "2 hours", passOn: true },
     rules: { inspect_secs: 120, decide_secs: 600, late_secs: 0, late_hold_bps: 0, can_pass: true },
     note: "The watch can pass from planner to vendor and back, and each person signs.",

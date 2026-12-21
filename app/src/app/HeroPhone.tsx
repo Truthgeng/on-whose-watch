@@ -38,7 +38,7 @@ export default function HeroPhone() {
               <circle cx="75" cy="75" r="64" fill="none" stroke="#2338ff" strokeWidth="12" strokeLinecap="round" strokeDasharray={ring} strokeDashoffset={ring * (1 - mins / 30)} style={{ transition: "stroke-dashoffset .6s ease" }} /></svg>
             <b>{String(mins).padStart(2, "0")}:00</b>
           </div>
-          {mins === 0 && <div className="verdict-card yes"><b>Watch is back with the caretaker</b><span>₦150,000 returned to you</span></div>}
+          {mins === 0 && <div className="verdict-card yes"><b>Watch is back with the caretaker</b><span>$100 deposit returned to you</span></div>}
         </>}
         {scene === 2 && <>
           <div className="scr-title">3 hours later</div>

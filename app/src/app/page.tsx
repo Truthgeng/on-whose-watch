@@ -1,3 +1,4 @@
+import Link from "next/link";
 import HeroPhone from "./HeroPhone";
 import { TEMPLATES } from "@/lib/templates";
 
@@ -15,10 +16,10 @@ export default function Home() {
         <div className="wrap">
           <div>
             <h1><span>Hand it over.</span><span>Get it back.</span></h1>
-            <p>Your caution fee, protected by the clock. Once you check out and the caretaker&apos;s inspection time runs out, nothing that breaks later can be billed to you. Every handover is signed by both sides on Stellar.</p>
+            <p>Find a place, read the caretaker&apos;s record, and book. Your rent waits in a contract until you check in, and your caution fee comes back when the inspection clock runs out. Every handover is signed by both sides on Stellar.</p>
             <div className="ctas">
-              <a className="btn key big" href="/try">Try the live demo</a>
-              <a className="btn onblue big" href="#how">See how it works</a>
+              <Link className="btn key big" href="/stays">Find a place</Link>
+              <a className="btn onblue big" href="/try">Try the 3-minute demo</a>
             </div>
             <div className="proof">
               <span className="chip"><i />Live on Stellar testnet</span>
@@ -38,10 +39,10 @@ export default function Home() {
               <div className="bubble me"><small>Us, at checkout</small>Keys are on the table. Thanks for having us.</div>
               <div className="bubble"><small>Caretaker, 4 hours later</small>The lamp in the sitting room is broken.</div>
               <div className="bubble me"><small>Us</small>It was working when we left. We filmed the room.</div>
-              <div className="bubble"><small>Caretaker</small>Replace it and I will refund the ₦150,000.</div>
+              <div className="bubble"><small>Caretaker</small>Replace it, then I will refund your caution fee.</div>
             </div>
             <div className="storytext">
-              <p>We rented a shortlet in Lagos and paid a <strong>₦150,000 caution fee</strong>. Hours after we left, the caretaker said the lamp was broken. We were sure it wasn&apos;t, but our video missed that corner.</p>
+              <p>We rented a shortlet in Lagos and paid a <strong>caution fee</strong>. Hours after we left, the caretaker said the lamp was broken. We were sure it wasn&apos;t, but our video missed that corner.</p>
               <p>We replaced it, because that was the only way to get our money back. The real problem wasn&apos;t the lamp. Nobody could say <strong>whose watch it was on</strong> when it broke.</p>
             </div>
           </div>
@@ -49,7 +50,7 @@ export default function Home() {
           <div className="steps">
             <div className="step"><div className="n">1</div><h3>Check in, item by item</h3><p>The caretaker photographs each item. You confirm each one when you arrive and mark anything already faulty, so it can never be blamed on you.</p></div>
             <div className="step"><div className="n">2</div><h3>Hand back, start the clock</h3><p>At checkout you photograph every item again. The caretaker gets 30 minutes to inspect while you are still there. Silence counts as accepted.</p></div>
-            <div className="step"><div className="n">3</div><h3>Only the claim is held</h3><p>Claim ₦40,000 of a ₦150,000 deposit and ₦110,000 comes back to you at once. A mediator you both picked decides the rest.</p></div>
+            <div className="step"><div className="n">3</div><h3>Only the claim is held</h3><p>Claim $40 of a $100 deposit and $60 comes back to you at once. A vetted mediator decides the rest.</p></div>
           </div>
         </div>
       </section>
@@ -77,7 +78,7 @@ export default function Home() {
             <div>
               <h2>Fair hosts can prove it</h2>
               <p className="lede">Every stay adds to the caretaker&apos;s public record: returns accepted, claims made, and claims a guest or mediator rejected. Nobody can edit it. A host with a clean record gets a badge for their listing, and guests can pick the host who can show they refund on time.</p>
-              <div className="ctas" style={{ marginTop: 22 }}><a className="btn" href="/start">Start a real stay</a></div>
+              <div className="ctas" style={{ marginTop: 22 }}><Link className="btn" href="/stays">Browse places</Link><a className="btn ghost" href="/mediators">See the vetted mediators</a></div>
             </div>
             <div className="fairdemo" aria-label="Sample host record">
               <span className="faint" style={{ fontSize: 13, fontWeight: 600 }}>Sample host record</span>
@@ -96,15 +97,15 @@ export default function Home() {
             <div><h3>Guest</h3><ul>
               <li>The deposit is held by the contract, so a caretaker cannot keep it or run off with it.</li>
               <li>No late claims, no second list, and nothing marked faulty on arrival can be claimed.</li>
-              <li>Before paying you see the caretaker&apos;s record, a warning if their wallet is brand new, and the mediator&apos;s history.</li>
+              <li>Rent waits in the contract until you check in. If the place is not as described, refuse it and a mediator decides the rent.</li>
             </ul></div>
             <div><h3>Caretaker</h3><ul>
-              <li>Nobody gets the keys without paying the full deposit first.</li>
+              <li>Guests pay rent and deposit into the contract before arriving, and a no-show still pays the rent.</li>
               <li>If the guest leaves without handing back, you start the inspection clock yourself.</li>
               <li>You see the guest&apos;s past stays and claims before you send the offer.</li>
             </ul></div>
             <div><h3>Mediator</h3><ul>
-              <li>Chosen and accepted by both sides before the stay. Must be a different wallet from both.</li>
+              <li>Picked from a public vetted list that anyone can apply to and the platform approves. Each offer records on-chain whether its mediator was vetted.</li>
               <li>Can award between zero and what is held, never more, and cannot send money anywhere else.</li>
               <li>If they do nothing, the held amount goes back to the guest.</li>
             </ul></div>
@@ -118,7 +119,7 @@ export default function Home() {
           <div className="market">
             <div><h3>Today</h3><p>The caution fee goes into the caretaker&apos;s account. Whether it comes back, when, and how much is up to them, and a late call about a lamp is hard to argue with.</p></div>
             <div><h3>With On Whose Watch</h3><p>The deposit sits in the contract, not with the caretaker. It comes back the moment the inspection ends, and only an amount the caretaker claims in time can be held.</p></div>
-            <div><h3>With real money</h3><p>A guest can already pay the deposit in naira by bank transfer: a payment provider turns it into USDC on Stellar, and the deposit is held in USDC so its value does not slide with the naira. Our real stays do this on testnet through Stellar&apos;s test provider. On mainnet the same flow goes through providers such as Yellow Card, and USDC can be cashed back out to naira through networks like Onafriq.</p></div>
+            <div><h3>With real money</h3><p>Everything is priced in dollars. A guest pays a payment provider by bank transfer and receives USDC on Stellar, so rent and deposit hold their value for the whole stay. Our real stays do this on testnet through Stellar&apos;s test provider. On mainnet the same flow goes through licensed providers such as Yellow Card, and caretakers cash USDC out to their bank through networks like Onafriq.</p></div>
           </div>
         </div>
       </section>
@@ -148,9 +149,9 @@ accept_back(stay) | claim(stay, damage)
       <div className="wrap">
         <div className="final">
           <h2>Play the lamp story yourself</h2>
-          <div className="ctas"><a className="btn big" href="/try">Try the live demo</a><a className="btn ghost big" href="/start">Start a real stay with friends</a></div>
+          <div className="ctas"><a className="btn big" href="/try">Try the live demo</a><Link className="btn ghost big" href="/stays">Find a place</Link></div>
         </div>
-        <footer>Built for Stellar Hacks: Full Orbit. Testnet only, with play money. Not audited. <a href="/developers">For developers</a>.</footer>
+        <footer>Built for Stellar Hacks: Full Orbit. Testnet only, with play money. Not audited. <a href="/developers">For developers</a>. <a href="/mediators">Mediators</a>. <a href="/list">List your place</a>. <a href="https://github.com/Truthgeng/on-whose-watch">Code</a>.</footer>
       </div>
     </main>
   );

@@ -1,7 +1,7 @@
 "use client";
 /**
  * Pay in local money, receive USDC on Stellar, through an anchor (SEP-10 sign-in, SEP-24 hosted deposit).
- * Testnet uses Stellar's test anchor. On mainnet the same calls go to a Nigerian anchor that takes naira by bank transfer.
+ * Testnet uses Stellar's test anchor. On mainnet the same calls go to a licensed provider that takes local money by bank transfer.
  */
 import { Asset, Horizon, Operation, TransactionBuilder } from "@stellar/stellar-sdk";
 import { NETWORK } from "./watch";

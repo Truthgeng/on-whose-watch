@@ -10,12 +10,15 @@ if (typeof window !== "undefined") (window as unknown as { Buffer: typeof Buffer
 
 export const RPC_URL = "https://soroban-testnet.stellar.org";
 export const NETWORK = Networks.TESTNET;
-export const WATCH_ID = "CBUBQN5FBCUH7ELDTRFH2VAUIKEDZ5YUXDBNDNXDZMSFZ3NL6ZKLRDNK";
-export const NAIRA_ID = "CAKDJ742S3MDZHM7I66GOHRPE7ZFRNMQUNAZEOR6FKONTOVZOHOJDYN4";
+export const WATCH_ID = "CAUMNQSGVYPZLTX4WULBWWF33PFUJCB7TYHL5EEUJQ4SEDJTVSPSWABY";
+/** The vetted mediator list. */
+export const REGISTRY_ID = "CCJHK6LNDMQ6BAWP2BGHQ6WLKT3IXVWKTXDLPT7RXYNX3JS5H3KFRDGS";
+/** Play dollars (tUSD), anyone can mint. Testnet only. */
+export const DOLLAR_ID = "CAM5TJPZDRKEM3BDTDQWOSRM6XIPBX7YXXHZUDNNN4QFYSMHL5P26AXX";
 export const EXPLORER = "https://stellar.expert/explorer/testnet";
-/** tNGN has 2 decimals. */
-export const toKobo = (naira: number) => BigInt(Math.round(naira * 100));
-export const toNaira = (kobo: bigint | number) => Number(kobo) / 100;
+/** Play dollars have 2 decimals (cents). */
+export const toCents = (dollars: number) => BigInt(Math.round(dollars * 100));
+export const toDollars = (cents: bigint | number) => Number(cents) / 100;
 
 export const ERRORS: Record<number, string> = {
   1: "Not found",

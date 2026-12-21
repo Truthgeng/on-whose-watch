@@ -1,7 +1,7 @@
 import { Account, Address, Contract, Networks, TransactionBuilder, rpc, scValToNative, StrKey } from "@stellar/stellar-sdk";
 
 const RPC = "https://soroban-testnet.stellar.org";
-const WATCH = "CBUBQN5FBCUH7ELDTRFH2VAUIKEDZ5YUXDBNDNXDZMSFZ3NL6ZKLRDNK";
+const WATCH = "CAUMNQSGVYPZLTX4WULBWWF33PFUJCB7TYHL5EEUJQ4SEDJTVSPSWABY";
 const NULL = "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF";
 
 async function record(host: string) {
@@ -10,7 +10,7 @@ async function record(host: string) {
   const sim = await new rpc.Server(RPC).simulateTransaction(tx);
   if (!rpc.Api.isSimulationSuccess(sim) || !sim.result) throw new Error("read failed");
   const r = scValToNative(sim.result.retval) as Record<string, number>;
-  return { clean: Number(r.clean), silent: Number(r.silent), claimed: Number(r.claimed), upheld: Number(r.upheld) };
+  return { clean: Number(r.clean), silent: Number(r.silent), claimed: Number(r.claimed), upheld: Number(r.upheld), cancelled: Number(r.cancelled ?? 0), refused: Number(r.refused ?? 0) };
 }
 
 const esc = (s: string) => s.replace(/[<>&"]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" })[c]!);
@@ -24,8 +24,9 @@ export async function GET(_req: Request, ctx: { params: Promise<{ address: strin
     const r = await record(address);
     const returned = r.clean + r.silent + r.claimed, rejected = r.claimed - r.upheld;
     if (returned > 0) {
-      text = rejected === 0 ? `${returned} stay${returned === 1 ? "" : "s"}, no rejected claims` : `${returned} stays, ${rejected} rejected claim${rejected === 1 ? "" : "s"}`;
-      colour = rejected === 0 ? "#1fd89a" : "#ffd23f";
+      const warn = [rejected && `${rejected} rejected claim${rejected === 1 ? "" : "s"}`, r.cancelled && `${r.cancelled} cancelled`, r.refused && `${r.refused} refused`].filter(Boolean);
+      text = `${returned} stay${returned === 1 ? "" : "s"}, ${warn.length ? warn.join(", ") : "no rejected claims"}`;
+      colour = warn.length ? "#ffd23f" : "#1fd89a";
     }
   } catch { text = "Record unavailable"; }
   const w = 170 + text.length * 7.2;

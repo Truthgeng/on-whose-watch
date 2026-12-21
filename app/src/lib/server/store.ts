@@ -1,0 +1,39 @@
+import "server-only";
+import { list, put } from "@vercel/blob";
+
+/** Listings and booking requests, kept as small JSON files in Vercel Blob. */
+export interface Listing {
+  id: string; host: string; title: string; area: string; kind: string; unit: string;
+  price: number; deposit: number; currency: "usd" | "usdc";
+  description: string; items: string[]; photos: string[]; sample: boolean; createdAt: number;
+}
+export interface BookingRequest {
+  id: string; listingId: string; listingTitle: string; host: string; guest: string;
+  checkIn: string; checkOut: string; nights: number; rent: number; deposit: number; currency: "usd" | "usdc";
+  message: string; status: "pending" | "offered" | "declined"; stayId?: string; note?: string;
+  createdAt: number; updatedAt: number;
+}
+
+async function readAll<T>(prefix: string): Promise<T[]> {
+  const out: T[] = [];
+  let cursor: string | undefined;
+  do {
+    const r = await list({ prefix, cursor, limit: 1000 });
+    // The query string skips any cached copy of a file that has just been rewritten.
+    const got = await Promise.all(r.blobs.map((b) => fetch(`${b.url}?v=${new Date(b.uploadedAt).getTime()}`, { cache: "no-store" }).then((x) => x.json()).catch(() => null)));
+    out.push(...(got.filter(Boolean) as T[]));
+    cursor = r.hasMore ? r.cursor : undefined;
+  } while (cursor);
+  return out;
+}
+const write = (path: string, data: unknown) =>
+  put(path, JSON.stringify(data), { access: "public", addRandomSuffix: false, allowOverwrite: true, contentType: "application/json", cacheControlMaxAge: 60 });
+
+export const listings = () => readAll<Listing>("listings/");
+export const saveListing = (l: Listing) => write(`listings/${l.id}.json`, l);
+export const requests = () => readAll<BookingRequest>("requests/");
+export const saveRequest = (r: BookingRequest) => write(`requests/${r.id}.json`, r);
+export async function listing(id: string) {
+  return (await listings()).find((l) => l.id === id) ?? null;
+}
+export const newId = () => Math.random().toString(36).slice(2, 10);

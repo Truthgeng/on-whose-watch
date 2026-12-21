@@ -4,7 +4,7 @@ import { StrKey } from "@stellar/stellar-sdk";
 import { getRecord, findStays, summary, type HostRecord, type HostStay } from "@/lib/host";
 import { EXPLORER } from "@/lib/watch";
 
-const STEP = ["Waiting for guest", "Faults to agree", "Guest has it", "Inspecting", "Claim open", "Late bills window", "Closed", "Cancelled"];
+const STEP = ["Waiting for guest", "Faults to agree", "Guest has it", "Inspecting", "Claim open", "Late bills window", "Closed", "Cancelled", "Booked", "Refused on arrival"];
 
 export default function Host({ params }: { params: Promise<{ address: string }> }) {
   const { address } = use(params);
@@ -17,7 +17,7 @@ export default function Host({ params }: { params: Promise<{ address: string }> 
   useEffect(() => {
     setOrigin(window.location.origin);
     if (!ok) return;
-    getRecord(address).then(setRec).catch(() => setRec({ clean: 0, silent: 0, claimed: 0, upheld: 0 }));
+    getRecord(address).then(setRec).catch(() => setRec({ clean: 0, silent: 0, claimed: 0, upheld: 0, cancelled: 0, refused: 0 }));
     findStays(address).then(setStays).catch(() => setStays([]));
   }, [address, ok]);
 
@@ -38,16 +38,19 @@ export default function Host({ params }: { params: Promise<{ address: string }> 
           <div className="headline">
             {!s ? "Reading the record…"
               : s.returned === 0 ? "No finished stays yet"
-              : s.rejected === 0 ? `${s.returned} ${s.returned === 1 ? "stay" : "stays"}, no rejected claims`
-              : `${s.rejected} of ${rec!.claimed} claims were rejected`}
+              : s.fair ? `${s.returned} ${s.returned === 1 ? "stay" : "stays"}, no rejected claims`
+              : s.rejected > 0 ? `${s.rejected} of ${rec!.claimed} claims were rejected`
+              : `${s.returned} ${s.returned === 1 ? "stay" : "stays"}, with warnings below`}
           </div>
-          {s && s.returned > 0 && <p>{s.rejected === 0 ? "Every claim this host made was agreed by the guest or upheld by the mediator." : "A rejected claim means the guest or mediator found the host had no case."}</p>}
+          {s && s.returned > 0 && <p>{s.fair ? "Every claim this host made was agreed by the guest or upheld by the mediator, and no paid booking was cancelled or refused." : "Check the numbers: rejected claims, cancelled bookings and refused arrivals all count against a host."}</p>}
         </div>
         <div className="statgrid">
           <div className="stat"><b>{rec ? rec.clean : "…"}</b><span>accepted back with no claim</span></div>
           <div className="stat"><b>{rec ? rec.silent : "…"}</b><span>let the inspection clock run out</span></div>
           <div className="stat"><b>{rec ? rec.claimed : "…"}</b><span>claims made</span></div>
           <div className="stat"><b>{rec ? rec.upheld : "…"}</b><span>claims agreed or upheld</span></div>
+          <div className="stat"><b>{rec ? rec.cancelled : "…"}</b><span>paid bookings the host cancelled</span></div>
+          <div className="stat"><b>{rec ? rec.refused : "…"}</b><span>guests who refused the place on arrival</span></div>
         </div>
       </div>
 

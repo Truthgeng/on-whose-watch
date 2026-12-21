@@ -1,13 +1,14 @@
 "use client";
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Keypair } from "@stellar/stellar-sdk";
 import { Buffer } from "buffer";
 import { TEMPLATES, type Kind } from "@/lib/templates";
-import { NAIRA_ID, WATCH_ID, EXPLORER, WatchError, call, fund, ledgerTime, sha256, toKobo, toNaira, type Signer } from "@/lib/watch";
+import { DOLLAR_ID, WATCH_ID, EXPLORER, WatchError, call, fund, ledgerTime, sha256, toCents, toDollars, type Signer } from "@/lib/watch";
 import { connect, disconnect, onTestnet, walletSigner } from "@/lib/wallet";
 
 /** Largest deposit of any template, so one warm-up covers whichever kind is picked. */
-const MAX_DEPOSIT = Math.max(...Object.values(TEMPLATES).map((x) => x.deposit));
+const MAX_DEPOSIT = Math.max(...Object.values(TEMPLATES).map((x) => x.deposit + x.rent));
 
 type Role = "caretaker" | "guest" | "mediator" | "vendor";
 type Phase = "before" | "arrival" | "return";
@@ -27,7 +28,7 @@ interface Saved {
 }
 const STEP = ["Offered", "Faults marked", "On the guest's watch", "Inspecting", "Claim open", "Late bills window", "Closed", "Cancelled"];
 const STORE = "oww-demo-v1";
-const fmt = (n: number) => "₦" + n.toLocaleString("en-NG", { maximumFractionDigits: 0 });
+const fmt = (n: number) => "$" + n.toLocaleString("en-US", { maximumFractionDigits: 2 });
 const short = (s: string) => s.slice(0, 4) + "…" + s.slice(-4);
 
 function blank(kind: Kind): Saved {
@@ -125,8 +126,8 @@ export default function Try() {
   const [bal, setBal] = useState<Record<string, number>>({});
   const [now, setNow] = useState(() => Math.floor(Date.now() / 1000));
   const [claimItem, setClaimItem] = useState(0);
-  const [claimAmt, setClaimAmt] = useState(40000);
-  const [award, setAward] = useState(20000);
+  const [claimAmt, setClaimAmt] = useState(40);
+  const [award, setAward] = useState(20);
   const [verdict, setVerdict] = useState<{ ok: boolean; title: string; body: string } | null>(null);
   const skew = useRef(0);
   const live = useRef({ stay: s.stay, thing: s.thing });
@@ -157,18 +158,18 @@ export default function Try() {
       await Promise.all((["caretaker", "guest", "mediator", "vendor"] as Role[]).map(async (r) => {
         const k = Keypair.random(); await fund(k.publicKey()); keys[r] = k.secret();
       }));
-      await call(NAIRA_ID, Keypair.fromSecret(keys.caretaker!), "mint", { to: Keypair.fromSecret(keys.guest!).publicKey(), amount: toKobo(MAX_DEPOSIT) });
+      await call(DOLLAR_ID, Keypair.fromSecret(keys.caretaker!), "mint", { to: Keypair.fromSecret(keys.guest!).publicKey(), amount: toCents(MAX_DEPOSIT) });
       return keys;
     })();
     warm.current.then(() => setWarmState("ready"), () => { warm.current = null; setWarmState("failed"); });
     return warm.current;
   }, []);
-  /** Funds a connected wallet with test XLM and test naira in the background. Returns the mint hash. */
+  /** Funds a connected wallet with test XLM and play dollars in the background. Returns the mint hash. */
   const startWalletWarm = useCallback((address: string) => {
     if (warmWallet.current?.addr === address) return warmWallet.current.p;
     const p = (async () => {
       const [keys] = await Promise.all([startWarm(), fund(address)]);
-      const m = await call(NAIRA_ID, Keypair.fromSecret(keys.caretaker!), "mint", { to: address, amount: toKobo(MAX_DEPOSIT) });
+      const m = await call(DOLLAR_ID, Keypair.fromSecret(keys.caretaker!), "mint", { to: address, amount: toCents(MAX_DEPOSIT) });
       return m.hash;
     })();
     warmWallet.current = { addr: address, p };
@@ -201,11 +202,11 @@ export default function Try() {
       const b: Record<string, number> = {};
       const who = (["guest", "caretaker"] as Role[]).filter((r) => addr[r]);
       const vals = await Promise.all([
-        ...who.map((r) => call<bigint>(NAIRA_ID, g, "balance", { id: addr[r] }, false)),
-        call<bigint>(NAIRA_ID, g, "balance", { id: WATCH_ID }, false),
+        ...who.map((r) => call<bigint>(DOLLAR_ID, g, "balance", { id: addr[r] }, false)),
+        call<bigint>(DOLLAR_ID, g, "balance", { id: WATCH_ID }, false),
       ]);
-      who.forEach((r, i) => (b[r] = toNaira(vals[i].value)));
-      b.held = toNaira(vals[who.length].value);
+      who.forEach((r, i) => (b[r] = toDollars(vals[i].value)));
+      b.held = toDollars(vals[who.length].value);
       setBal(b);
       const { stay: sid, thing: tid } = live.current;
       const [st, h] = await Promise.allSettled([
@@ -235,7 +236,7 @@ export default function Try() {
     const shown = roles.filter((r) => !(wallet && r === "guest"));
     const made = `Made ${shown.length} throwaway testnet accounts: ${shown.join(", ")}${wallet ? `. The guest is your wallet ${short(wallet)}` : ""}`;
     const feed: FeedRow[] = [{ t: Date.now(), text: made }];
-    feed.unshift({ t: Date.now(), text: `Guest got ${fmt(MAX_DEPOSIT)} in test naira`, hash: wallet ? walletMint : null });
+    feed.unshift({ t: Date.now(), text: `Guest got ${fmt(MAX_DEPOSIT)} in play dollars`, hash: wallet ? walletMint : null });
     setS((p) => ({ ...blank(p.kind), wallet, keys, feed }));
   });
 
@@ -249,7 +250,7 @@ export default function Try() {
     const lt = await ledgerTime();
     const o = await call<bigint>(WATCH_ID, c, "offer", {
       thing: created.value,
-      terms: { guest: addr.guest, mediator: addr.mediator, token: NAIRA_ID, deposit: toKobo(t.deposit), return_by: BigInt(lt + 3600) },
+      terms: { guest: addr.guest, mediator: addr.mediator, token: DOLLAR_ID, deposit: toCents(t.deposit), rent: toCents(t.rent), check_in: 0n, return_by: BigInt(lt + 3600) },
       photos: s.shots.before.map((x) => Buffer.from(x!.hash, "hex")),
     });
     log("Caretaker photographed every item and offered it", o.hash, "ok");
@@ -260,7 +261,7 @@ export default function Try() {
     const r = await call(WATCH_ID, guest(), "accept", {
       stay: BigInt(s.stay!), photos: s.shots.arrival.map((x) => Buffer.from(x!.hash, "hex")), faults: s.faults,
     });
-    log(s.faults.length ? `Guest paid ${fmt(t.deposit)} and marked ${s.faults.length} item(s) already faulty` : `Guest checked every item and paid ${fmt(t.deposit)}. The watch is theirs.`, r.hash, "ok");
+    log(s.faults.length ? `Guest paid ${fmt(t.rent)} rent and ${fmt(t.deposit)} deposit, and marked ${s.faults.length} item(s) already faulty` : `Guest checked in: ${fmt(t.rent)} rent went to the caretaker and ${fmt(t.deposit)} deposit is held. The watch is theirs.`, r.hash, "ok");
   });
   const agreeFaults = () => run("Agreeing", async () => {
     const r = await call(WATCH_ID, kp("caretaker")!, "agree_faults", { stay: BigInt(s.stay!) });
@@ -285,7 +286,7 @@ export default function Try() {
   const claim = () => run("Claiming", async () => {
     const ev = await sha256(new TextEncoder().encode(`damage ${claimItem} ${Date.now()}`).buffer as ArrayBuffer);
     const r = await call(WATCH_ID, kp("caretaker")!, "claim", {
-      stay: BigInt(s.stay!), damage: [{ item: claimItem, amount: toKobo(claimAmt), evidence: ev }],
+      stay: BigInt(s.stay!), damage: [{ item: claimItem, amount: toCents(claimAmt), evidence: ev }],
     });
     log(`Caretaker claimed ${fmt(claimAmt)} for the ${t.items[claimItem].toLowerCase()}. The rest went back to the guest.`, r.hash, "ok");
   });
@@ -299,13 +300,13 @@ export default function Try() {
     log("Guest agreed. The caretaker was paid from the deposit.", r.hash, "ok");
   });
   const decide = () => run("Deciding", async () => {
-    const r = await call(WATCH_ID, kp("mediator")!, "decide", { stay: BigInt(s.stay!), award: toKobo(award) });
+    const r = await call(WATCH_ID, kp("mediator")!, "decide", { stay: BigInt(s.stay!), award: toCents(award) });
     log(`Mediator awarded the caretaker ${fmt(award)}. The rest went back to the guest.`, r.hash, "ok");
   });
   const lateLamp = () => run("Trying the late claim", async () => {
     try {
       const ev = await sha256(new TextEncoder().encode("lamp " + Date.now()).buffer as ArrayBuffer);
-      await call(WATCH_ID, kp("caretaker")!, "claim", { stay: BigInt(s.stay!), damage: [{ item: 0, amount: toKobo(Math.min(25000, t.deposit)), evidence: ev }] });
+      await call(WATCH_ID, kp("caretaker")!, "claim", { stay: BigInt(s.stay!), damage: [{ item: 0, amount: toCents(Math.min(25, t.deposit)), evidence: ev }] });
       setVerdict({ ok: true, title: "Accepted", body: "The claim went through." });
     } catch (e) {
       const code = e instanceof WatchError ? e.code : null;
@@ -318,7 +319,7 @@ export default function Try() {
     const at = during ? st.started_at + 1n : st.returned_at + 5n;
     try {
       const ev = await sha256(new TextEncoder().encode("fine " + Date.now()).buffer as ArrayBuffer);
-      const r = await call(WATCH_ID, kp("caretaker")!, "claim_late", { stay: BigInt(s.stay!), amount: toKobo(10000), happened_at: at, evidence: ev });
+      const r = await call(WATCH_ID, kp("caretaker")!, "claim_late", { stay: BigInt(s.stay!), amount: toCents(10), happened_at: at, evidence: ev });
       log("Traffic fine dated during the hire: accepted, now open for the guest or mediator", r.hash, "ok");
     } catch (e) {
       log(`Traffic fine dated ${during ? "during" : "after"} the hire: ${(e as Error).message}`, null, "err");
@@ -389,14 +390,14 @@ export default function Try() {
       <div className="trygrid">
         <div>
           <Card who="caretaker" title="1. Set up" done={ready}>
-            <p className="dim">Makes throwaway testnet accounts in this browser for the caretaker, {s.wallet ? "" : "guest, "}and a mediator they both trust{t.rules.can_pass ? ", plus a vendor" : ""}, and gives the guest test naira for the {fmt(t.deposit)} deposit.</p>
+            <p className="dim">Makes throwaway testnet accounts in this browser for the caretaker, {s.wallet ? "" : "guest, "}and a mediator they both trust{t.rules.can_pass ? ", plus a vendor" : ""}, and gives the guest play dollars for the {fmt(t.rent)} rent and {fmt(t.deposit)} deposit.</p>
             <div className="tabs" style={{ marginTop: 16 }}>
               <button className={`tab ${!s.wallet && !needNet ? "on" : ""}`} disabled={!!busy || ready} onClick={dropWallet}>Play every role here</button>
               <button className={`tab ${s.wallet || needNet ? "on" : ""}`} disabled={!!busy || ready} onClick={useWallet}>Be the guest with my wallet</button>
             </div>
             {s.wallet && (
               <p className="dim" style={{ fontSize: 14, marginTop: 10 }}>
-                Guest wallet <span className="mono">{short(s.wallet)}</span> is on Testnet. It gets free test XLM for fees and test naira for the deposit, and you approve each guest step in your wallet.
+                Guest wallet <span className="mono">{short(s.wallet)}</span> is on Testnet. It gets free test XLM for fees and play dollars for the rent and deposit, and you approve each guest step in your wallet.
               </p>
             )}
             {!s.wallet && !needNet && <p className="faint" style={{ fontSize: 13, marginTop: 10 }}>Works with Varial (Freighter), xBull, Lobstr, Albedo, Hana and other Stellar wallets.</p>}
@@ -429,7 +430,7 @@ export default function Try() {
               <p className="dim">{t.thing}. One photo per item. Only each photo&apos;s fingerprint goes on-chain.</p>
               <Items {...ip} phase="before" editable={!s.stay} />
               <div className="row" style={{ marginTop: 14 }}>
-                <Act busy={busy} label={`List and offer for a ${fmt(t.deposit)} deposit`} onClick={offer} disabled={!!s.stay || !allShot("before")} />
+                <Act busy={busy} label={`List and offer: ${fmt(t.rent)} rent, ${fmt(t.deposit)} deposit`} onClick={offer} disabled={!!s.stay || !allShot("before")} />
               </div>
             </Card>
           )}
@@ -473,7 +474,7 @@ export default function Try() {
                     <select value={claimItem} onChange={(e) => setClaimItem(Number(e.target.value))}>
                       {t.items.map((it, i) => <option key={it} value={i} disabled={s.faults.includes(i)}>{it}</option>)}
                     </select>
-                    <input type="number" value={claimAmt} min={1} max={t.deposit} step={1000} onChange={(e) => setClaimAmt(Number(e.target.value))} style={{ width: 130 }} />
+                    <input type="number" value={claimAmt} min={1} max={t.deposit} step={5} onChange={(e) => setClaimAmt(Number(e.target.value))} style={{ width: 130 }} />
                     <Act busy={busy} label="Claim damage" onClick={claim} kind="bad" />
                   </div>
                 </>
@@ -483,10 +484,10 @@ export default function Try() {
 
           {step === 4 && (
             <Card who="mediator" title="6. A claim is open">
-              <p className="dim">Only {fmt(toNaira(stay!.disputed as bigint))} is held. The guest can agree, or the mediator decides. If nobody acts before the deadline, the guest gets it back.</p>
+              <p className="dim">Only {fmt(toDollars(stay!.disputed as bigint))} is held. The guest can agree, or the mediator decides. If nobody acts before the deadline, the guest gets it back.</p>
               <div className="row" style={{ marginTop: 12 }}>
                 <Act busy={busy} label="Guest: agree, it was me" onClick={agreeClaim} kind="ghost" />
-                <input type="number" value={award} min={0} step={1000} onChange={(e) => setAward(Number(e.target.value))} style={{ width: 130 }} />
+                <input type="number" value={award} min={0} step={5} onChange={(e) => setAward(Number(e.target.value))} style={{ width: 130 }} />
                 <Act busy={busy} label="Mediator: award this much" onClick={decide} />
                 {left === 0 && <Act busy={busy} label="Deadline passed: refund the guest" onClick={settle} kind="ghost" />}
               </div>
@@ -497,7 +498,7 @@ export default function Try() {
             <Card who="caretaker" title="7. Hours later">
               {t.kind === "car" ? (
                 <>
-                  <p className="dim">A traffic fine can still arrive for a car, but only if it is dated while you had it. {step === 5 ? `${fmt(toNaira(stay!.late_hold as bigint))} is kept back until the late window closes.` : ""}</p>
+                  <p className="dim">A traffic fine can still arrive for a car, but only if it is dated while you had it. {step === 5 ? `${fmt(toDollars(stay!.late_hold as bigint))} is kept back until the late window closes.` : ""}</p>
                   <div className="row" style={{ marginTop: 12 }}>
                     <Act busy={busy} label="Fine dated during the hire" onClick={() => fine(true)} kind="ghost" />
                     <Act busy={busy} label="Fine dated after the return" onClick={() => fine(false)} kind="bad" />
@@ -533,7 +534,7 @@ export default function Try() {
                 <span>Held by contract</span><span className="mono">{bal.held !== undefined ? fmt(bal.held) : "…"}</span>
                 <span>Caretaker</span><span className="mono">{bal.caretaker !== undefined ? fmt(bal.caretaker) : "…"}</span>
               </div>
-              <p className="faint" style={{ fontSize: 12, margin: "10px 0 0" }}>Test naira. The contract holds money for every demo user.</p>
+              <p className="faint" style={{ fontSize: 12, margin: "10px 0 0" }}>Play dollars. The contract holds money for every demo user.</p>
             </div>
           )}
           <div className="card">
@@ -549,7 +550,7 @@ export default function Try() {
             </div>
           </div>
           <p className="faint" style={{ fontSize: 12 }}>
-            Contract <a href={`${EXPLORER}/contract/${WATCH_ID}`} target="_blank" rel="noreferrer" className="mono">{short(WATCH_ID)}</a>. Keys stay in this browser and only hold test money. Want three people on three devices? <a href="/start">Start a real stay</a>.
+            Contract <a href={`${EXPLORER}/contract/${WATCH_ID}`} target="_blank" rel="noreferrer" className="mono">{short(WATCH_ID)}</a>. Keys stay in this browser and only hold test money. Ready for real? <Link href="/stays">Find a place</Link> or <a href="/list">list yours</a>.
           </p>
         </aside>
       </div>

@@ -2,19 +2,19 @@
 import { WATCH_ID, WatchError, read } from "./watch";
 import { tokenOf } from "./token";
 
-export interface HostRecord { clean: number; silent: number; claimed: number; upheld: number }
+export interface HostRecord { clean: number; silent: number; claimed: number; upheld: number; cancelled: number; refused: number }
 export interface HostStay { id: number; thing: string; kind: string; step: number; deposit: number; started: number; returned: number; claimed: number; fmt: (n: number) => string }
 
 export async function getRecord(host: string): Promise<HostRecord> {
   const r = await read<Record<string, number>>(WATCH_ID, "get_record", { host });
-  return { clean: Number(r.clean), silent: Number(r.silent), claimed: Number(r.claimed), upheld: Number(r.upheld) };
+  return { clean: Number(r.clean), silent: Number(r.silent), claimed: Number(r.claimed), upheld: Number(r.upheld), cancelled: Number(r.cancelled ?? 0), refused: Number(r.refused ?? 0) };
 }
 
 /** What the record means in plain words. Returned stays are the ones that reached the end. */
 export function summary(r: HostRecord) {
   const returned = r.clean + r.silent + r.claimed;
   const rejected = r.claimed - r.upheld;
-  return { returned, rejected, fair: returned > 0 && rejected === 0 };
+  return { returned, rejected, cancelled: r.cancelled, refused: r.refused, fair: returned > 0 && rejected === 0 && r.cancelled === 0 && r.refused === 0 };
 }
 
 interface RawStay { thing: bigint; terms: { deposit: bigint; token: string }; step: number; started_at: bigint; returned_at: bigint; claims: { amount: bigint }[] }
@@ -71,4 +71,12 @@ export async function guestHistory(addr: string, exceptStay?: number) {
 }
 export async function mediatorHistory(addr: string, exceptStay?: number) {
   return (await allStays()).filter((x) => x.mediator === addr && x.id !== exceptStay).length;
+}
+
+export interface MediatorInfo { who: string; name: string; note: string; status: number; since: number }
+/** The vetted mediator list from the registry contract. status: 0 pending, 1 approved, 2 removed. */
+export async function mediators(): Promise<MediatorInfo[]> {
+  const { REGISTRY_ID } = await import("./watch");
+  const list = await read<MediatorInfo[]>(REGISTRY_ID, "list");
+  return list.map((m) => ({ ...m, status: Number(m.status), since: Number(m.since) }));
 }
