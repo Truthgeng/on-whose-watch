@@ -31,7 +31,8 @@ export function verify(signedXdr: string, ticket: string) {
   const op = tx.operations[0];
   if (tx.source !== address || op?.type !== "manageData" || op.name !== NAME || (op.value ? Buffer.from(op.value).toString() : "") !== nonce) throw new Error("This is not the sign-in we sent");
   const kp = Keypair.fromPublicKey(address);
-  if (!tx.signatures.some((s) => kp.verify(tx.hash(), (s as unknown as { signature(): Buffer }).signature()))) throw new Error("The wallet signature does not match this address");
+  const raw = (s: unknown) => { const v = (s as { signature: Uint8Array | (() => Uint8Array) }).signature; return Buffer.from(typeof v === "function" ? v.call(s) : v); };
+  if (!tx.signatures.some((s) => { try { return kp.verify(tx.hash(), raw(s)); } catch { return false; } })) throw new Error("The wallet signature does not match this address");
   const until = Math.floor(Date.now() / 1000) + 12 * 3600;
   return { address, token: [address, until, mac(`t|${address}|${until}`)].join(".") };
 }
