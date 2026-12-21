@@ -1,20 +1,20 @@
 "use client";
 import { use, useEffect, useState } from "react";
 import { nativeToScVal, rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
-import { WATCH_ID, EXPLORER, RPC_URL, read, toNaira } from "@/lib/watch";
+import { WATCH_ID, EXPLORER, RPC_URL, read } from "@/lib/watch";
 import { photoUrl, hexOf } from "@/lib/photos";
+import { tokenOf } from "@/lib/token";
 
 type Addr = string;
-interface Stay { thing: bigint; terms: { guest: Addr; mediator: Addr; deposit: bigint; return_by: bigint }; step: number; faults: number[]; started_at: bigint; returned_at: bigint; claims: { item: number; amount: bigint; late: boolean; happened_at: bigint }[] }
+interface Stay { thing: bigint; terms: { guest: Addr; mediator: Addr; token: Addr; deposit: bigint; return_by: bigint }; step: number; faults: number[]; started_at: bigint; returned_at: bigint; claims: { item: number; amount: bigint; late: boolean; happened_at: bigint }[] }
 interface Thing { host: Addr; name: string; kind: string; items: string[]; log_len: number }
 interface Ev { tx: string; at: number; to?: Addr; amount?: number; holder?: Addr }
 
-const fmt = (n: number) => "₦" + n.toLocaleString("en-NG", { maximumFractionDigits: 2 });
 const when = (s: number) => (s ? new Date(s * 1000).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : "Not yet");
 const OUTCOME = ["Waiting for the guest", "Waiting for the caretaker to agree faults", "With the guest", "Being inspected", "Claim open", "Late bills window open", "Closed", "Cancelled"];
 
 /** Reads the contract's own payment and handover events for this stay, with their transactions. */
-async function events(stay: bigint, thing: bigint, startedAt: number): Promise<{ paid: Ev[]; passed: Ev[] }> {
+async function events(stay: bigint, thing: bigint, startedAt: number, toAmount: (b: bigint) => number): Promise<{ paid: Ev[]; passed: Ev[] }> {
   const server = new rpc.Server(RPC_URL);
   const h = await server.getHealth();
   // The RPC scans a limited ledger range per call, so start a little before the stay, not at the oldest ledger.
@@ -35,7 +35,7 @@ async function events(stay: bigint, thing: bigint, startedAt: number): Promise<{
       const name = scValToNative(e.topic[0]);
       const at = Math.floor(new Date(e.ledgerClosedAt).getTime() / 1000);
       const body = scValToNative(e.value) as Record<string, unknown>;
-      if (name === "paid") paid.push({ tx: e.txHash, at, to: scValToNative(e.topic[2]), amount: toNaira(body.amount as bigint) });
+      if (name === "paid") paid.push({ tx: e.txHash, at, to: scValToNative(e.topic[2]), amount: toAmount(body.amount as bigint) });
       else passed.push({ tx: e.txHash, at, holder: scValToNative(e.topic[2]) });
     }
     if (!r.cursor || r.cursor === cursor) break;
@@ -63,7 +63,7 @@ export default function Receipt({ params }: { params: Promise<{ id: string }> })
         setStay(st); setThing(th);
         const ph = await Promise.allSettled([0, 1, 2].map((p) => read<unknown[]>(WATCH_ID, "get_photos", { stay: sid, phase: p })));
         setShots(ph.map((r) => (r.status === "fulfilled" ? r.value.map(hexOf) : [])));
-        events(sid, st.thing, Number(st.started_at)).then(setEv).catch(() => setEvErr(true));
+        events(sid, st.thing, Number(st.started_at), tokenOf(st.terms.token).from).then(setEv).catch(() => setEvErr(true));
       } catch (e) { setErr((e as Error).message); }
     })();
   }, [sid]);
@@ -72,7 +72,9 @@ export default function Receipt({ params }: { params: Promise<{ id: string }> })
   if (!stay || !thing) return <main className="wrap trymain"><h1>Loading receipt…</h1></main>;
 
   const name = (a: Addr) => (a === thing.host ? "Caretaker" : a === stay.terms.guest ? "Guest" : a === stay.terms.mediator ? "Mediator" : "Vendor");
-  const deposit = toNaira(stay.terms.deposit);
+  const tok = tokenOf(stay.terms.token);
+  const fmt = tok.fmt;
+  const deposit = tok.from(stay.terms.deposit);
   const toGuest = ev?.paid.filter((p) => p.to === stay.terms.guest).reduce((a, p) => a + p.amount!, 0) ?? 0;
   const toHost = ev?.paid.filter((p) => p.to === thing.host).reduce((a, p) => a + p.amount!, 0) ?? 0;
   const step = Number(stay.step);
@@ -132,7 +134,7 @@ export default function Receipt({ params }: { params: Promise<{ id: string }> })
         <h2>Claims and faults</h2>
         {stay.faults.length === 0 && stay.claims.length === 0 && <p className="dim">No items were marked faulty and no damage was claimed.</p>}
         {stay.faults.length > 0 && <p>Marked faulty on arrival and agreed: {stay.faults.map((f) => thing.items[f]).join(", ")}.</p>}
-        {stay.claims.map((c, i) => <p key={i}>{c.late ? `Late bill dated ${when(Number(c.happened_at))}` : `Damage to the ${thing.items[c.item].toLowerCase()}`}: {fmt(toNaira(c.amount))} claimed.</p>)}
+        {stay.claims.map((c, i) => <p key={i}>{c.late ? `Late bill dated ${when(Number(c.happened_at))}` : `Damage to the ${thing.items[c.item].toLowerCase()}`}: {fmt(tok.from(c.amount))} claimed.</p>)}
       </section>
 
       <section className="rsec">

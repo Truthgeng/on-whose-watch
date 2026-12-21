@@ -91,11 +91,34 @@ export default function Home() {
 
       <section className="sec">
         <div className="wrap">
+          <h2>Protection for everyone in the stay</h2>
+          <div className="market roles">
+            <div><h3>Guest</h3><ul>
+              <li>The deposit is held by the contract, so a caretaker cannot keep it or run off with it.</li>
+              <li>No late claims, no second list, and nothing marked faulty on arrival can be claimed.</li>
+              <li>Before paying you see the caretaker&apos;s record, a warning if their wallet is brand new, and the mediator&apos;s history.</li>
+            </ul></div>
+            <div><h3>Caretaker</h3><ul>
+              <li>Nobody gets the keys without paying the full deposit first.</li>
+              <li>If the guest leaves without handing back, you start the inspection clock yourself.</li>
+              <li>You see the guest&apos;s past stays and claims before you send the offer.</li>
+            </ul></div>
+            <div><h3>Mediator</h3><ul>
+              <li>Chosen and accepted by both sides before the stay. Must be a different wallet from both.</li>
+              <li>Can award between zero and what is held, never more, and cannot send money anywhere else.</li>
+              <li>If they do nothing, the held amount goes back to the guest.</li>
+            </ul></div>
+          </div>
+        </div>
+      </section>
+
+      <section className="sec">
+        <div className="wrap">
           <h2>Built for how renting works here</h2>
           <div className="market">
             <div><h3>Today</h3><p>The caution fee goes into the caretaker&apos;s account. Whether it comes back, when, and how much is up to them, and a late call about a lamp is hard to argue with.</p></div>
             <div><h3>With On Whose Watch</h3><p>The deposit sits in the contract, not with the caretaker. It comes back the moment the inspection ends, and only an amount the caretaker claims in time can be held.</p></div>
-            <div><h3>With real money</h3><p>This runs on testnet with play naira. On mainnet the deposit would be USDC on Stellar, which can already be cashed out to naira bank accounts through networks like Onafriq and Yellow Card.</p></div>
+            <div><h3>With real money</h3><p>A guest can already pay the deposit in naira by bank transfer: a payment provider turns it into USDC on Stellar, and the deposit is held in USDC so its value does not slide with the naira. Our real stays do this on testnet through Stellar&apos;s test provider. On mainnet the same flow goes through providers such as Yellow Card, and USDC can be cashed back out to naira through networks like Onafriq.</p></div>
           </div>
         </div>
       </section>
@@ -117,7 +140,7 @@ accept_back(stay) | claim(stay, damage)
           <div className="limits">
             <div><h3>What goes on Stellar</h3><p>Who held the thing and from when, both signatures at every handover, photo fingerprints, the deposit and any claim.</p></div>
             <div><h3>What nobody can do</h3><p>Edit the log, backdate a claim, or hold more of the deposit than they claimed. That includes us.</p></div>
-            <div><h3>What it can&apos;t prove</h3><p>Who broke something. It settles who was responsible at the time, which is the question the late call skips.</p></div>
+            <div><h3>What it can&apos;t prove</h3><p>Who broke something, or that a caretaker owns the place. It settles who was responsible at the time, and public records make a fake or unfair host easy to spot.</p></div>
           </div>
         </div>
       </section>

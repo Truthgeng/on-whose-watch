@@ -4,7 +4,6 @@ import { StrKey } from "@stellar/stellar-sdk";
 import { getRecord, findStays, summary, type HostRecord, type HostStay } from "@/lib/host";
 import { EXPLORER } from "@/lib/watch";
 
-const fmt = (n: number) => "₦" + n.toLocaleString("en-NG", { maximumFractionDigits: 0 });
 const STEP = ["Waiting for guest", "Faults to agree", "Guest has it", "Inspecting", "Claim open", "Late bills window", "Closed", "Cancelled"];
 
 export default function Host({ params }: { params: Promise<{ address: string }> }) {
@@ -63,7 +62,7 @@ export default function Host({ params }: { params: Promise<{ address: string }> 
                 <a key={x.id} href={`/stay/${x.id}`}>
                   <b>{x.thing}</b>
                   <span>{STEP[x.step]}</span>
-                  <span>{fmt(x.deposit)} deposit{x.claimed ? `, ${fmt(x.claimed)} claimed` : ""}</span>
+                  <span>{x.fmt(x.deposit)} deposit{x.claimed ? `, ${x.fmt(x.claimed)} claimed` : ""}</span>
                   <small>#{x.id}</small>
                 </a>
               ))}

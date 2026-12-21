@@ -102,6 +102,27 @@ flowchart LR
 - **App** (`app/`): the demo at `/try`, real stays at `/start` and `/stay/<id>`, receipts at `/stay/<id>/receipt`, host records at `/host/<address>`, a badge at `/api/badge/<address>`, and `/developers` for anyone plugging in.
 - **CI** (`.github/workflows/ci.yml`): contract format, clippy and tests, then the app's lint, types and build, on every push.
 
+## Safety: what protects each person, and the limits
+
+**Guest.** The deposit is held by the contract, never by the caretaker. Late claims, second claim lists and claims on items marked faulty on arrival are refused. Before paying, the stay page shows a "check before you pay" box: the caretaker's record (with a warning if the wallet has no finished stays), the mediator's history, the contract the wallet should name, the real site address, and a reminder to pay rent only after checking in. The pay button stays off until the guest ticks that they accept the mediator.
+
+**Caretaker.** The guest gets nothing until the full deposit is paid. If the guest never hands back, `open_overdue` starts the inspection clock after the return time. The caretaker sees the guest's past stays and claims when entering their address.
+
+**Mediator.** Accepted by both sides before the stay and must be a third wallet. Can award between zero and what is held. Silence returns the money to the guest.
+
+**Known limits and what reduces them:**
+
+| Risk | What the app does about it | What is still open |
+| --- | --- | --- |
+| Fake caretaker listing a place they do not own | The deposit sits in the contract, so a fake host cannot take it. New wallets are flagged. Public records make repeat offenders visible. | Ownership is not checked. A booking platform would add ID or ownership checks on top. Rent paid outside the app is not protected. |
+| Biased mediator | Both sides must accept them before paying; the guest ticks to confirm. Awards are capped at the claim. Mediator history is shown. | A biased mediator can still award up to the claim. A list of vetted mediators would help. |
+| Damage worth more than the deposit | The caretaker is prompted to set the deposit to at least the cost of the most expensive item. | The contract cannot recover more than the deposit. |
+| Copycat sites and links | The box tells the guest the real address and the contract their wallet should name. Receipts can be checked against the chain. | Users still have to look. |
+
+## Paying in naira
+
+For real stays the caretaker can choose a USDC deposit. The guest presses **Pay in naira**: the app adds a USDC trustline to their wallet, signs in to the payment provider with the wallet (SEP-10), and opens the provider's own payment page (SEP-24). When the provider reports the payment complete, USDC is in the guest's wallet and they pay the deposit from it. On testnet the provider is Stellar's test anchor (`testanchor.stellar.org`, test USDC `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`), which takes pretend money and caps a deposit at 10 USDC. On mainnet the same calls would go to a provider that takes naira by bank transfer.
+
 ## Receipts and host records
 
 Every stay has a printable receipt at `/stay/<id>/receipt`: who was responsible and from when, every payment with its transaction, claims, faults and all photos with their fingerprints. It is built from the contract's own `watch_passed` and `paid` events, so anyone can check it. Testnet RPC keeps events for about a week, so older receipts show the stay without the payment lines.

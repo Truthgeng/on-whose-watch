@@ -4,13 +4,14 @@ import { useRouter } from "next/navigation";
 import { StrKey } from "@stellar/stellar-sdk";
 import { Buffer } from "buffer";
 import { TEMPLATES, type Kind } from "@/lib/templates";
-import { WATCH_ID, NAIRA_ID, call, fund, ledgerTime, toKobo } from "@/lib/watch";
+import { WATCH_ID, NAIRA_ID, call, fund, ledgerTime } from "@/lib/watch";
+import { tokenOf, USDC_ID } from "@/lib/token";
+import { guestHistory } from "@/lib/host";
 import { walletSigner } from "@/lib/wallet";
 import { useWallet } from "@/lib/useWallet";
 import { fromFile, sample, type Photo } from "@/lib/photos";
 import WalletPanel from "@/components/WalletPanel";
 
-const fmt = (n: number) => "₦" + n.toLocaleString("en-NG", { maximumFractionDigits: 0 });
 /** Real-world timings in seconds, used when "quick test" is off. */
 const REAL: Record<Kind, { inspect: number; decide: number; late: number }> = {
   shortlet: { inspect: 1800, decide: 86400, late: 0 },
@@ -31,10 +32,20 @@ export default function Start() {
   const [guest, setGuest] = useState("");
   const [mediator, setMediator] = useState("");
   const [quick, setQuick] = useState(true);
+  const [usdc, setUsdc] = useState(false);
+  const tok = tokenOf(usdc ? USDC_ID : NAIRA_ID);
+  const fmt = tok.fmt;
+  const maxDeposit = usdc ? 9 : 1_000_000;
+  const [gh, setGh] = useState<{ stays: number; withClaims: number } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
-  useEffect(() => { setName(t.thing); setDeposit(t.deposit); setPhotos(Array(t.items.length).fill(null)); }, [kind, t]);
+  useEffect(() => { setName(t.thing); setPhotos(Array(t.items.length).fill(null)); }, [kind, t]);
+  useEffect(() => { setDeposit(usdc ? 5 : t.deposit); }, [usdc, kind, t]);
+  useEffect(() => {
+    setGh(null);
+    if (StrKey.isValidEd25519PublicKey(guest.trim())) guestHistory(guest.trim()).then(setGh).catch(() => {});
+  }, [guest]);
   // Free test XLM for fees, as soon as a wallet is connected.
   useEffect(() => { if (w.address) fund(w.address).catch(() => {}); }, [w.address]);
 
@@ -58,7 +69,7 @@ export default function Start() {
     : !valid(guest) ? "Paste the guest's Stellar address (starts with G)."
     : !valid(mediator) ? "Paste the mediator's Stellar address."
     : new Set([me, guest.trim(), mediator.trim()]).size < 3 ? "Caretaker, guest and mediator must be three different wallets."
-    : deposit <= 0 || deposit > 1_000_000 ? "Deposit must be between ₦1 and ₦1,000,000 on testnet."
+    : deposit <= 0 || deposit > maxDeposit ? `Deposit must be more than 0 and at most ${fmt(maxDeposit)} on testnet.`
     : null;
 
   const go = async () => {
@@ -76,7 +87,7 @@ export default function Start() {
       const lt = await ledgerTime();
       const o = await call<bigint>(WATCH_ID, sg, "offer", {
         thing: created.value,
-        terms: { guest: guest.trim(), mediator: mediator.trim(), token: NAIRA_ID, deposit: toKobo(deposit), return_by: BigInt(lt + (quick ? 3600 : 14 * 86400)) },
+        terms: { guest: guest.trim(), mediator: mediator.trim(), token: tok.id, deposit: tok.to(deposit), return_by: BigInt(lt + (quick ? 3600 : 14 * 86400)) },
         photos: photos.map((p) => Buffer.from(p!.hash, "hex")),
       });
       router.push(`/stay/${o.value}?new=1`);
@@ -105,7 +116,7 @@ export default function Start() {
             </div>
             <div className="fields" style={{ marginTop: 14 }}>
               <input value={name} onChange={(e) => setName(e.target.value)} aria-label="Name of the place or item" style={{ flex: "1 1 240px", font: "600 15px var(--body)", background: "var(--paper)", border: 0, boxShadow: "inset 0 0 0 2px var(--line)", borderRadius: 12, padding: "11px 13px" }} />
-              <label className="dim" style={{ display: "flex", alignItems: "center", gap: 8 }}>Deposit ₦<input type="number" value={deposit} min={1} max={1000000} onChange={(e) => setDeposit(Number(e.target.value))} style={{ width: 130 }} /></label>
+              <label className="dim" style={{ display: "flex", alignItems: "center", gap: 8 }}>Deposit<input type="number" value={deposit} min={1} max={maxDeposit} step={usdc ? 0.5 : 1000} onChange={(e) => setDeposit(Number(e.target.value))} style={{ width: 130 }} />{usdc ? "USDC" : "₦"}</label>
             </div>
             <div className="items">
               {t.items.map((it, i) => (
@@ -123,10 +134,16 @@ export default function Start() {
           </div>
 
           <div className={`card stepcard ${problem ? (me ? "now" : "") : "now"}`}>
-            <div className="stephead"><h3>3. Who is the guest and the mediator?</h3><span className="who"><span className="av caretaker">C</span>Caretaker</span></div>
-            <p className="dim">Ask each of them for their Stellar wallet address. The mediator only acts if you claim damage and the guest disagrees.</p>
+            <div className="stephead"><h3>3. Deposit, guest and mediator</h3><span className="who"><span className="av caretaker">C</span>Caretaker</span></div>
+            <p className="dim">Ask each of them for their Stellar wallet address. The mediator only acts if you claim damage and the guest disagrees. Set the deposit to at least what your most expensive item would cost to fix, because a claim can never be more than the deposit.</p>
+            <div className="tabs" style={{ marginTop: 14 }}>
+              <button className={`tab ${!usdc ? "on" : ""}`} onClick={() => setUsdc(false)} disabled={!!busy}>Deposit in test naira</button>
+              <button className={`tab ${usdc ? "on" : ""}`} onClick={() => setUsdc(true)} disabled={!!busy}>Deposit in USDC, guest pays in naira</button>
+            </div>
+            <p className="faint" style={{ fontSize: 13, marginTop: 8 }}>{usdc ? "The guest pays by bank transfer through a payment provider and the deposit is held as USDC, so its value does not move with the naira. On testnet the provider is Stellar's test anchor, which caps a deposit at 10 USDC." : "Play money anyone can mint, so the demo needs nothing else."}</p>
             <div style={{ display: "grid", gap: 10, marginTop: 14 }}>
               <input placeholder="Guest's wallet address (G…)" value={guest} onChange={(e) => setGuest(e.target.value)} className="addr" />
+              {gh && <p className="faint" style={{ fontSize: 13, margin: 0 }}>{gh.stays === 0 ? "This guest's wallet has no past stays." : `This guest has ${gh.stays} past stay(s), ${gh.withClaims} with a damage claim.`}</p>}
               <input placeholder="Mediator's wallet address (G…)" value={mediator} onChange={(e) => setMediator(e.target.value)} className="addr" />
             </div>
             <label className="flag" style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 14, fontSize: 14 }}>
