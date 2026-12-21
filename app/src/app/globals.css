@@ -390,3 +390,14 @@ select, input[type=number] { font: 600 15px var(--body); color: var(--ink); back
 .agreement h3 { font: 700 17px var(--display); margin: 22px 0 6px; }
 .agreement p { margin: 0 0 8px; line-height: 1.6; color: var(--ink2); }
 .agreement .aitem { padding-left: 18px; font-size: 14px; word-break: break-word; }
+
+/* Comparison table on the landing page */
+.cmpwrap { margin-top: 28px; overflow-x: auto; background: var(--card); border-radius: var(--r-lg); box-shadow: var(--lift); }
+.cmp { width: 100%; border-collapse: collapse; min-width: 640px; font-size: 15px; }
+.cmp th, .cmp td { text-align: left; padding: 14px 18px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.cmp tbody tr:last-child td { border-bottom: 0; }
+.cmp th { font: 700 15px var(--display); color: var(--ink); }
+.cmp td:first-child { font-weight: 600; color: var(--ink); width: 28%; }
+.cmp td:nth-child(2) { color: var(--ink3); width: 28%; }
+.cmp td:nth-child(3) { color: var(--ink); }
+.cmp th:nth-child(3) { color: var(--cobalt); }

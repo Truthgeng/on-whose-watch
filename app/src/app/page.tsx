@@ -64,6 +64,30 @@ export default function Home() {
         </div>
       </section>
 
+      <section className="sec" id="different">
+        <div className="wrap">
+          <h2>More than a deposit held in escrow</h2>
+          <p className="lede">Holding a deposit in a contract is the easy part, and others do it. The hard part is proving who had the place when something broke. That is what this contract records.</p>
+          <div className="cmpwrap">
+            <table className="cmp">
+              <thead><tr><th></th><th>A plain deposit escrow</th><th>On Whose Watch</th></tr></thead>
+              <tbody>
+                <tr><td>Deposit held by a contract</td><td>Yes</td><td>Yes</td></tr>
+                <tr><td>Who was responsible at any moment</td><td>Not recorded</td><td>On-chain, to the second. Anyone can ask the contract who had it at a given time</td></tr>
+                <tr><td>A claim made after checkout</td><td>Someone has to judge it</td><td>Refused by the contract itself</td></tr>
+                <tr><td>Rent</td><td>Paid to the host up front</td><td>Held until the guest checks in</td></tr>
+                <tr><td>Condition of each item</td><td>Photos in a chat, easy to dispute</td><td>Photo fingerprints on-chain, before and after</td></tr>
+                <tr><td>Place not as described</td><td>Argue it out</td><td>Refuse on arrival, deposit back at once</td></tr>
+                <tr><td>Host goes silent</td><td>Money stuck</td><td>Deposit returns to the guest automatically</td></tr>
+                <tr><td>Who decides a dispute</td><td>The platform</td><td>A mediator both sides agreed to, from a vetted list kept in its own contract</td></tr>
+                <tr><td>The terms</td><td>Code only</td><td>A plain-language agreement signed by all three wallets</td></tr>
+                <tr><td>Can a host prove they are fair</td><td>No</td><td>A public record: stays, claims rejected, guests who refused</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
       <section className="sec">
         <div className="wrap">
           <h2>Shortlets now, any rental next</h2>

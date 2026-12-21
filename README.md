@@ -12,6 +12,26 @@ We rented a shortlet in Lagos and paid a caution fee. Hours after we checked out
 
 To book like a newcomer to Lagos, open https://onwhosewatch.vercel.app/stays, pick a place marked Example, and request it with any Stellar testnet wallet (see "Find a place and book" below).
 
+## How it differs from other rental escrows
+
+Holding a deposit in a contract is not new. RentSafe and StellarRent (on Trustless Work) do it on Stellar, and Rentible, DeWork and RxEAL do it elsewhere. They answer one question: who gets the money. On Whose Watch answers the question that comes first: **whose watch was it when this broke?**
+
+| | A plain deposit escrow | On Whose Watch |
+|---|---|---|
+| Deposit held by a contract | Yes | Yes |
+| Who was responsible at any moment | Not recorded | Recorded on-chain; `who_at(thing, time)` returns who had it |
+| A claim made after checkout | Someone has to judge it | Refused by the contract (`Error #9`), the lamp story |
+| Rent | Paid to the host up front | Held until the guest checks in |
+| Condition of each item | Photos in a chat | SHA-256 of every photo on-chain, before and after |
+| Place not as described | Argue it out | `refuse_arrival`: deposit back at once, mediator decides the rent |
+| Host goes silent | Money stuck | `settle` returns the deposit to the guest |
+| Who decides a dispute | The platform | A mediator both sides agreed to, from a vetted registry contract, award capped at the amount in dispute |
+| The terms | Code only | A plain-language agreement rebuilt from the chain and signed by all three wallets |
+| Proof a host is fair | None | Public record and badge: stays, rejected claims, refusals, cancellations |
+| Booking | Escrow only | Listings, dates, double-booking checks, offers from the app |
+
+**Why not build on Trustless Work?** Trustless Work is a good general escrow: money is released when milestones are approved. Here the release depends on time and on who held each item when. That means a responsibility log, item-level fault marks that block claims, and windows that close on their own. These are the core of the contract, not something that can be added on top of a milestone escrow. A platform that already uses Trustless Work for payments could still call `who_at` on this contract as its source of proof.
+
 ## Status
 
 Built for Stellar Hacks: Full Orbit. Testnet only, not audited. All money is play dollars or test USDC.
