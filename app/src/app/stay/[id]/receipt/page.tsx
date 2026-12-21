@@ -63,7 +63,7 @@ export default function Receipt({ params }: { params: Promise<{ id: string }> })
         setStay(st); setThing(th);
         const ph = await Promise.allSettled([0, 1, 2].map((p) => read<unknown[]>(WATCH_ID, "get_photos", { stay: sid, phase: p })));
         setShots(ph.map((r) => (r.status === "fulfilled" ? r.value.map(hexOf) : [])));
-        events(sid, st.thing, Number(st.started_at), tokenOf(st.terms.token).from).then(setEv).catch(() => setEvErr(true));
+        events(sid, st.thing, Number(st.started_at) || Number(st.claims[0]?.happened_at ?? 0) || Number(st.terms.check_in), tokenOf(st.terms.token).from).then(setEv).catch(() => setEvErr(true));
       } catch (e) { setErr((e as Error).message); }
     })();
   }, [sid]);
@@ -118,7 +118,7 @@ export default function Receipt({ params }: { params: Promise<{ id: string }> })
           ))}
           {!ev && <tr><td colSpan={3} className="dim">Reading the ledger…</td></tr>}
         </tbody></table>
-        <p className="faint" style={{ fontSize: 13 }}>Guest took over {when(Number(stay.started_at))}. Back with the caretaker {when(Number(stay.returned_at))}. Any claim for something that happened after that is refused by the contract.</p>
+        <p className="faint" style={{ fontSize: 13 }}>{Number(stay.started_at) === 0 ? "The guest never took over, so it stayed on the caretaker's watch throughout." : <>Guest took over {when(Number(stay.started_at))}. Back with the caretaker {when(Number(stay.returned_at))}. Any claim for something that happened after that is refused by the contract.</>}</p>
       </section>
 
       <section className="rsec">
