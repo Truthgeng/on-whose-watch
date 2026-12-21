@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { getListings, money, type Listing } from "@/lib/market";
 import { getRecord, summary, type HostRecord } from "@/lib/host";
 import { photoUrl } from "@/lib/photos";
-import { TEMPLATES } from "@/lib/templates";
+import { isLive, NEXT_NOTE, TEMPLATES } from "@/lib/templates";
 
 function HostLine({ rec }: { rec?: HostRecord | null }) {
   if (rec === undefined) return <span className="hostline">Reading caretaker record…</span>;
@@ -21,7 +21,6 @@ export default function Stays() {
   const [all, setAll] = useState<Listing[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [q, setQ] = useState("");
-  const [kind, setKind] = useState<string>("all");
   const [recs, setRecs] = useState<Record<string, HostRecord | null>>({});
 
   useEffect(() => { getListings().then(setAll).catch((e) => setErr(e.message)); }, []);
@@ -29,18 +28,14 @@ export default function Stays() {
     if (!all) return;
     [...new Set(all.map((l) => l.host))].forEach((h) => getRecord(h).then((r) => setRecs((p) => ({ ...p, [h]: r }))).catch(() => setRecs((p) => ({ ...p, [h]: null }))));
   }, [all]);
-  const shown = useMemo(() => (all ?? []).filter((l) => (kind === "all" || l.kind === kind) && `${l.title} ${l.area} ${l.description}`.toLowerCase().includes(q.toLowerCase())), [all, q, kind]);
+  const shown = useMemo(() => (all ?? []).filter((l) => isLive(l.kind) && `${l.title} ${l.area} ${l.description}`.toLowerCase().includes(q.toLowerCase())), [all, q]);
 
   return (
     <main className="wrap trymain">
-      <h1>Find a place</h1>
+      <h1>Find a shortlet</h1>
       <p className="lede">Every caretaker here has a public record kept by the contract: stays finished, claims rejected, bookings cancelled. Your rent and deposit are held by the contract, and the rent reaches the caretaker only when you check in.</p>
       <div className="searchbar">
-        <input className="addr" placeholder="Search by area or name, like Lekki or Yaba" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search" />
-        <div className="tabs" style={{ marginTop: 0 }}>
-          <button className={`tab ${kind === "all" ? "on" : ""}`} onClick={() => setKind("all")}>All</button>
-          {Object.values(TEMPLATES).map((t) => <button key={t.kind} className={`tab ${kind === t.kind ? "on" : ""}`} onClick={() => setKind(t.kind)}>{t.label}</button>)}
-        </div>
+        <input className="addr" placeholder="Search by area, like Lekki, Yaba or Surulere" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search" />
       </div>
       {err && <div className="note bad">{err}</div>}
       {!all && !err && <p className="dim" style={{ marginTop: 24 }}>Loading places…</p>}
@@ -58,6 +53,7 @@ export default function Stays() {
           </a>
         ))}
       </div>
+      {all && <p className="faint" style={{ fontSize: 14, marginTop: 28 }}>{NEXT_NOTE} <a href="/developers" style={{ color: "var(--cobalt)", fontWeight: 600 }}>See how they work</a>.</p>}
     </main>
   );
 }

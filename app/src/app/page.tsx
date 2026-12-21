@@ -1,6 +1,6 @@
 import Link from "next/link";
 import HeroPhone from "./HeroPhone";
-import { TEMPLATES } from "@/lib/templates";
+import { TEMPLATES, isLive } from "@/lib/templates";
 
 const ICONS: Record<string, React.ReactNode> = {
   shortlet: <path d="M4 20V10l8-6 8 6v10h-5v-6H9v6z" />,
@@ -16,9 +16,9 @@ export default function Home() {
         <div className="wrap">
           <div>
             <h1><span>Hand it over.</span><span>Get it back.</span></h1>
-            <p>Find a place, read the caretaker&apos;s record, and book. Your rent waits in a contract until you check in, and your caution fee comes back when the inspection clock runs out. Every handover is signed by both sides on Stellar.</p>
+            <p>Find a shortlet in Lagos, read the caretaker&apos;s record, and book. Your rent waits in a contract until you check in, and your caution fee comes back when the inspection clock runs out. Every handover is signed by both sides on Stellar.</p>
             <div className="ctas">
-              <Link className="btn key big" href="/stays">Find a place</Link>
+              <Link className="btn key big" href="/stays">Find a shortlet</Link>
               <a className="btn onblue big" href="/try">Try the 3-minute demo</a>
             </div>
             <div className="proof">
@@ -50,7 +50,7 @@ export default function Home() {
           <h2 className="journeyh">One stay, start to finish</h2>
           <p className="lede">Booking a stranger&apos;s place and handing back the keys are the same contract. What happens at the end of one stay is what the next guest reads before they book.</p>
           <ol className="journey">
-            <li className="step"><div className="n">1</div><h3>Find and book</h3><p>Read the caretaker&apos;s record, built from every handover they have done. Your rent and deposit go into the contract, not to the caretaker.</p><Link className="steplink" href="/stays">Find a place</Link></li>
+            <li className="step"><div className="n">1</div><h3>Find and book</h3><p>Read the caretaker&apos;s record, built from every handover they have done. Your rent and deposit go into the contract, not to the caretaker.</p><Link className="steplink" href="/stays">Find a shortlet</Link></li>
             <li className="step"><div className="n">2</div><h3>Check in, item by item</h3><p>Confirm each item and mark anything already faulty. Only now does the rent reach the caretaker. Not as described? Refuse it and your deposit comes back at once.</p></li>
             <li className="step"><div className="n">3</div><h3>Hand back, start the clock</h3><p>Photograph every item again. The caretaker gets 30 minutes to inspect while you are still there. Silence counts as accepted.</p></li>
             <li className="step"><div className="n">4</div><h3>Only the claim is held</h3><p>Claim $40 of a $100 deposit and $60 comes back to you at once. A vetted mediator decides the rest.</p></li>
@@ -58,7 +58,7 @@ export default function Home() {
           </ol>
 
           <div className="doors">
-            <div><h3>Booking someone you don&apos;t know?</h3><p>Find a place, read the record, and request your dates. The caretaker answers with an offer you book in the app.</p><Link className="btn" href="/stays">Find a place</Link></div>
+            <div><h3>Booking someone you don&apos;t know?</h3><p>Find a shortlet, read the record, and request your dates. The caretaker answers with an offer you book in the app.</p><Link className="btn" href="/stays">Find a shortlet</Link></div>
             <div><h3>Already agreed with someone?</h3><p>A caretaker who found a guest on WhatsApp or Instagram sends them an offer directly. Same contract, same protection.</p><Link className="btn ghost" href="/start">Send an offer</Link></div>
           </div>
         </div>
@@ -66,12 +66,13 @@ export default function Home() {
 
       <section className="sec">
         <div className="wrap">
-          <h2>One contract, any rental</h2>
-          <p className="lede">Each kind of rental is a checklist and a few rules. The contract underneath stays the same, so a car hire firm or a camera shop can plug in without writing their own.</p>
+          <h2>Shortlets now, any rental next</h2>
+          <p className="lede">Version 1 is shortlets in Lagos. Underneath, each kind of rental is only a checklist and a few rules, so the same contract already runs car hire, equipment and event halls. They are tested and switch on in version 2.</p>
           <div className="kinds">
             {Object.values(TEMPLATES).map((t) => (
               <div className={`kind ${t.kind === "shortlet" ? "lead" : ""}`} key={t.kind}>
                 <div className="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={t.kind === "shortlet" ? "#ffd23f" : "#2338ff"} strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">{ICONS[t.kind]}</svg></div>
+                <span className={`kindtag ${isLive(t.kind) ? "live" : ""}`}>{isLive(t.kind) ? "Live now" : "Next version"}</span>
                 <h3>{t.label}</h3>
                 <p>{t.note}</p>
                 <div className="meta">Inspect within {t.real.inspect}{t.real.late ? `. Late bills: ${t.real.late}` : ""}</div>
@@ -137,7 +138,7 @@ export default function Home() {
         <div className="wrap dev">
           <div>
             <h2>Built to plug into</h2>
-            <p className="lede">Find a place, the demo and direct offers all use only these public calls. A car hire firm or booking site can call the same contract from its own listings. <a href="/developers">See how to plug in</a>. Photos are stored under their own fingerprint, and only that fingerprint, both signatures and the money go on-chain.</p>
+            <p className="lede">Find a shortlet, the demo and direct offers all use only these public calls. A car hire firm or booking site can call the same contract from its own listings. <a href="/developers">See how to plug in</a>. Photos are stored under their own fingerprint, and only that fingerprint, both signatures and the money go on-chain.</p>
           </div>
           <pre className="code">{`create(host, name, kind, items, rules)
 offer(thing, terms, photos)    `}<span className="c">{`// host's photos`}</span>{`
@@ -160,7 +161,7 @@ accept_back(stay) | claim(stay, damage)
       <div className="wrap">
         <div className="final">
           <h2>Play the lamp story yourself</h2>
-          <div className="ctas"><a className="btn big" href="/try">Try the live demo</a><Link className="btn ghost big" href="/stays">Find a place</Link></div>
+          <div className="ctas"><a className="btn big" href="/try">Try the live demo</a><Link className="btn ghost big" href="/stays">Find a shortlet</Link></div>
         </div>
         <footer>Built for Stellar Hacks: Full Orbit. Testnet only, with play money. Not audited. <a href="/developers">For developers</a>. <a href="/mediators">Mediators</a>. <a href="/list">List your place</a>. <a href="https://github.com/Truthgeng/on-whose-watch">Code</a>.</footer>
       </div>

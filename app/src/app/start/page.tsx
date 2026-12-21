@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { StrKey } from "@stellar/stellar-sdk";
 import { Buffer } from "buffer";
-import { TEMPLATES, type Kind } from "@/lib/templates";
+import { TEMPLATES, LIVE, NEXT_NOTE, type Kind } from "@/lib/templates";
 import { WATCH_ID, call, fund, ledgerTime } from "@/lib/watch";
 import { tokenOf, USDC_ID, DOLLAR_TOKEN } from "@/lib/token";
 import MediatorPicker from "@/components/MediatorPicker";
@@ -122,9 +122,9 @@ export default function Start() {
 
           <div className={`card stepcard ${me && !photos.some((p) => !p) ? "done" : me ? "now" : ""}`}>
             <div className="stephead"><h3>2. Photograph every item</h3><span className="who"><span className="av caretaker">C</span>Caretaker</span></div>
-            <div className="tabs" style={{ marginTop: 0 }}>
-              {Object.values(TEMPLATES).map((x) => <button key={x.kind} className={`tab ${kind === x.kind ? "on" : ""}`} onClick={() => setKind(x.kind)} disabled={!!busy}>{x.label}</button>)}
-            </div>
+            {LIVE.length > 1 ? <div className="tabs" style={{ marginTop: 0 }}>
+              {LIVE.map((k) => TEMPLATES[k]).map((x) => <button key={x.kind} className={`tab ${kind === x.kind ? "on" : ""}`} onClick={() => setKind(x.kind)} disabled={!!busy}>{x.label}</button>)}
+            </div> : <p className="faint" style={{ fontSize: 13, margin: 0 }}>Shortlets only for now. {NEXT_NOTE}</p>}
             <div className="fields" style={{ marginTop: 14 }}>
               <input value={name} onChange={(e) => setName(e.target.value)} aria-label="Name of the place or item" style={{ flex: "1 1 240px", font: "600 15px var(--body)", background: "var(--paper)", border: 0, boxShadow: "inset 0 0 0 2px var(--line)", borderRadius: 12, padding: "11px 13px" }} />
               

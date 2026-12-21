@@ -1,7 +1,7 @@
 import { who, fail, HttpError } from "@/lib/server/auth";
 import { listings, saveListing, newId, type Listing } from "@/lib/server/store";
 import { sampleHosts } from "@/lib/server/chain";
-import { TEMPLATES, type Kind } from "@/lib/templates";
+import { TEMPLATES, isLive, NEXT_NOTE, type Kind } from "@/lib/templates";
 
 export const dynamic = "force-dynamic";
 
@@ -24,6 +24,7 @@ export async function POST(req: Request) {
     const host = who(req);
     const b = await req.json();
     const kind = (b.kind in TEMPLATES ? b.kind : "shortlet") as Kind;
+    if (!isLive(kind)) throw new HttpError(400, `Only shortlets can be listed for now. ${NEXT_NOTE}`);
     const t = TEMPLATES[kind];
     const photos: string[] = Array.isArray(b.photos) ? b.photos : [];
     if (photos.length !== t.items.length || !photos.every((h) => /^[0-9a-f]{64}$/.test(h))) throw new HttpError(400, "Add a photo of every item");

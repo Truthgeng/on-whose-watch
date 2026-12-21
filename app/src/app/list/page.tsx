@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { TEMPLATES, type Kind } from "@/lib/templates";
+import { TEMPLATES, NEXT_NOTE, type Kind } from "@/lib/templates";
 import { useWallet } from "@/lib/useWallet";
 import { fromFile, sample, type Photo } from "@/lib/photos";
 import { createListing, updateListing, removeListing, getListing, type Listing } from "@/lib/market";
@@ -82,7 +82,7 @@ export default function ListYourPlace() {
 
   return (
     <main className="wrap trymain">
-      <h1>{edit ? "Edit your listing" : "List your place"}</h1>
+      <h1>{edit ? "Edit your listing" : "List your shortlet"}</h1>
       <p className="lede">Guests who do not know you can find it, read your record, and book. Rent and deposit are held by the contract; you get the rent at check-in. Testnet only.</p>
       <div className="trygrid">
         <div>
@@ -93,7 +93,7 @@ export default function ListYourPlace() {
           </div>
           <div className="card stepcard now">
             <div className="stephead"><h3>2. Describe it</h3></div>
-            {!edit && <div className="tabs" style={{ marginTop: 0 }}>{Object.values(TEMPLATES).map((x) => <button key={x.kind} className={`tab ${kind === x.kind ? "on" : ""}`} onClick={() => setKind(x.kind)}>{x.label}</button>)}</div>}
+            {!edit && <p className="faint" style={{ fontSize: 13, margin: "0 0 4px" }}>Shortlets only for now. {NEXT_NOTE}</p>}
             <div style={{ display: "grid", gap: 10, marginTop: 14 }}>
               <input className="addr" style={{ fontFamily: "var(--body)" }} placeholder={`Title, like "${t.thing}"`} value={title} onChange={(e) => setTitle(e.target.value)} />
               <input className="addr" style={{ fontFamily: "var(--body)" }} placeholder="Area, like Lekki Phase 1, Lagos" value={area} onChange={(e) => setArea(e.target.value)} />

@@ -112,7 +112,7 @@ export default function Trips() {
         <div className="tripgrid">
           <section>
             <h2 className="h3" style={{ fontSize: 26 }}>Places you asked for</h2>
-            {asGuest.length === 0 && <p className="dim" style={{ marginTop: 10 }}>No requests yet. <Link href="/stays" style={{ color: "var(--cobalt)", fontWeight: 700 }}>Find a place</Link>.</p>}
+            {asGuest.length === 0 && <p className="dim" style={{ marginTop: 10 }}>No requests yet. <Link href="/stays" style={{ color: "var(--cobalt)", fontWeight: 700 }}>Find a shortlet</Link>.</p>}
             {asGuest.map((r) => (
               <div key={r.id} className="trip">
                 <div className="lrow"><b>{r.listingTitle}</b><span className={`pill ${r.status}`}>{STATUS[r.status]}</span></div>

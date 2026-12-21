@@ -17,6 +17,11 @@ export interface Template {
   note: string;
 }
 
+/** Version 1 is shortlets in Lagos. The other kinds run on the same contract and are switched on in version 2. */
+export const LIVE: Kind[] = ["shortlet"];
+export const isLive = (k: string) => (LIVE as string[]).includes(k);
+export const NEXT_NOTE = "Car hire, equipment and event halls run on the same contract and come in the next version.";
+
 export const TEMPLATES: Record<Kind, Template> = {
   shortlet: {
     kind: "shortlet",

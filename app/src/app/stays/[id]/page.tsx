@@ -5,7 +5,7 @@ import { getListing, requestBooking, money, type Listing, type BookingRequest } 
 import { getRecord, summary, type HostRecord } from "@/lib/host";
 import { photoUrl } from "@/lib/photos";
 import { useWallet } from "@/lib/useWallet";
-import { TEMPLATES, type Kind } from "@/lib/templates";
+import { TEMPLATES, isLive, NEXT_NOTE, type Kind } from "@/lib/templates";
 import WalletPanel from "@/components/WalletPanel";
 
 const iso = (d: Date) => d.toISOString().slice(0, 10);
@@ -36,7 +36,7 @@ export default function ListingPage({ params }: { params: Promise<{ id: string }
     }
   }).catch((e) => setErr(e.message)); }, [id]);
 
-  if (err) return <main className="wrap trymain"><h1>Place not found</h1><p className="lede">{err}. <Link href="/stays">See all places</Link>.</p></main>;
+  if (err) return <main className="wrap trymain"><h1>Place not found</h1><p className="lede">{err}. <Link href="/stays">See all shortlets</Link>.</p></main>;
   if (!l) return <main className="wrap trymain"><h1>Loading…</h1></main>;
 
   const t = TEMPLATES[(l.kind as Kind) in TEMPLATES ? (l.kind as Kind) : "shortlet"];
@@ -64,6 +64,7 @@ export default function ListingPage({ params }: { params: Promise<{ id: string }
   return (
     <main className="wrap trymain">
       <p className="faint" style={{ marginTop: 24, fontSize: 14 }}><Link href="/stays">All places</Link></p>
+      {!isLive(l.kind) && <div className="note info" style={{ marginTop: 8 }}>Preview of the next version. {NEXT_NOTE} You can still try this one on testnet.</div>}
       <h1 style={{ marginTop: 8 }}>{l.title}</h1>
       <p className="lede">{l.area}. {t.label}.{l.sample ? " Example listing: the place, price and rules are modelled on real Lagos listings, but it is run by a test caretaker that answers by itself, not by a real business." : ""}</p>
 

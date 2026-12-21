@@ -29,7 +29,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <nav className="nav">
           <Link href="/" className="brand"><Tag />On Whose Watch</Link>
           <div className="navr">
-            <Link className="navlink" href="/stays">Find a place</Link>
+            <Link className="navlink" href="/stays">Find a shortlet</Link>
             <Link className="navlink hide-sm" href="/list">List your place</Link>
             <Link className="navlink hide-sm" href="/trips">My trips</Link>
             <a className="btn" href="/try">Try the demo</a>

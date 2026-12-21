@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Keypair } from "@stellar/stellar-sdk";
 import { Buffer } from "buffer";
-import { TEMPLATES, type Kind } from "@/lib/templates";
+import { TEMPLATES, isLive, type Kind } from "@/lib/templates";
 import { DOLLAR_ID, WATCH_ID, EXPLORER, WatchError, call, fund, ledgerTime, sha256, toCents, toDollars, type Signer } from "@/lib/watch";
 import { connect, disconnect, onTestnet, walletSigner } from "@/lib/wallet";
 
@@ -377,7 +377,7 @@ export default function Try() {
       <p className="lede">Real transactions on Stellar testnet with play money. You act as every person in turn. The caretaker gets {t.rules.inspect_secs} seconds to inspect here instead of {t.real.inspect}, so a full stay takes about three minutes.</p>
       <div className="tabs">
         {Object.values(TEMPLATES).map((x) => (
-          <button key={x.kind} className={`tab ${s.kind === x.kind ? "on" : ""}`} disabled={!!busy} onClick={() => switchKind(x.kind)}>{x.label}</button>
+          <button key={x.kind} className={`tab ${s.kind === x.kind ? "on" : ""}`} disabled={!!busy} onClick={() => switchKind(x.kind)}>{x.label}{isLive(x.kind) ? "" : " (next version)"}</button>
         ))}
       </div>
       <div className="stepper" aria-label="Progress">
@@ -550,7 +550,7 @@ export default function Try() {
             </div>
           </div>
           <p className="faint" style={{ fontSize: 12 }}>
-            Contract <a href={`${EXPLORER}/contract/${WATCH_ID}`} target="_blank" rel="noreferrer" className="mono">{short(WATCH_ID)}</a>. Keys stay in this browser and only hold test money. Ready for real? <Link href="/stays">Find a place</Link> or <a href="/list">list yours</a>.
+            Contract <a href={`${EXPLORER}/contract/${WATCH_ID}`} target="_blank" rel="noreferrer" className="mono">{short(WATCH_ID)}</a>. Keys stay in this browser and only hold test money. Ready for real? <Link href="/stays">Find a shortlet</Link> or <a href="/list">list yours</a>.
           </p>
         </aside>
       </div>

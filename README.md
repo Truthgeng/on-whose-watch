@@ -24,7 +24,7 @@ Built for Stellar Hacks: Full Orbit. Testnet only, not audited. All money is pla
 | Testnet deployment | Live, see below |
 | App (`app/`) | Live at https://onwhosewatch.vercel.app |
 | Find a place and book (`/stays`, `/trips`, `/list`) | Live with six example listings modelled on real Lagos listings. Booking, check-in, return and a refused arrival tested on testnet (stays 1 and 2) |
-| Car hire, equipment, event hall | Same contract with their own checklist and rules. Shortlet is the most polished |
+| Car hire, equipment, event hall | Version 2. The same contract already runs them, with their own checklist and rules, and the contract tests cover them. The app lists only shortlets for now; switching the others on is the `LIVE` list in `app/src/lib/templates.ts`. They can still be tried in the demo |
 | Receipts, caretaker records and badge | Live, built from contract events and `get_record` |
 | CI | Contract format, clippy and tests, then app lint, types and build, on every push |
 
@@ -53,6 +53,10 @@ The first version of the contract (`CBUBQN5…RDNK`, with a test naira token) is
 | 70 seconds later the caretaker claims the lamp | Refused in simulation: `Error(Contract, #9)`, `WatchEnded` |
 
 A refused claim never reaches the ledger, so it has no hash. Run the script to see it yourself.
+
+## Scope: shortlets first
+
+Version 1 is shortlets in Lagos, because that is where the problem started and where the caution fee hurts most. Car hire (with traffic fines dated during the hire claimable for 7 days from a 20% hold), equipment hire and event halls (where the watch passes from planner to vendor) run on the same contract and are tested, and come in version 2. The example car, camera and hall listings stay reachable by link as previews.
 
 ## Find a place and book
 
