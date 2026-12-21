@@ -215,7 +215,9 @@ export default function Try() {
         tid ? call<string>(WATCH_ID, g, "who_at", { thing: BigInt(tid), at: BigInt(lt - 1) }, false) : Promise.reject("none"),
       ]);
       if (st.status === "fulfilled") setStay(st.value.value); else if (sid) console.warn("get_stay", st.reason);
-      if (h.status === "fulfilled") setHolder(h.value.value); else if (tid) console.warn("who_at", h.reason);
+      // The stay's own holder changes in the same transaction as check-in or hand back, so it never lags.
+      const nowHolder = st.status === "fulfilled" ? (st.value.value as { holder?: string }).holder : undefined;
+      if (nowHolder) setHolder(nowHolder); else if (h.status === "fulfilled") setHolder(h.value.value); else if (tid) console.warn("who_at", h.reason);
     } catch (e) { console.warn(e); }
   }, [kp, addr]);
   useEffect(() => { refresh(); }, [refresh, s.stay, s.thing]);
