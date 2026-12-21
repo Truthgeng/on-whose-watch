@@ -4,9 +4,17 @@ We rented a shortlet in Lagos and paid a ₦150,000 caution fee. Hours after we 
 
 **Watch** is a handover layer for anything that is rented out. One person is always responsible for the thing. That responsibility passes from host to guest and back, signed by both sides, on Stellar. A host can only claim for what happened on the guest's watch.
 
+## Judge it in three minutes
+
+1. Open https://onwhosewatch.vercel.app/try. Accounts are made in the background while the page loads, so setup is instant.
+2. Press **Use sample photos** at each step and play caretaker, guest and mediator in turn.
+3. After the return, press **Claim the bedside lamp**. The contract refuses: it was already on the caretaker's watch.
+
+To try it as three real people, start at https://onwhosewatch.vercel.app/start (see "Real stays" below).
+
 ## Status
 
-Work in progress for Stellar Hacks: Full Orbit. Testnet only, not audited.
+Built for Stellar Hacks: Full Orbit. Testnet only, not audited.
 
 | Part | State |
 | --- | --- |
@@ -14,7 +22,8 @@ Work in progress for Stellar Hacks: Full Orbit. Testnet only, not audited.
 | Test Naira, a play-money token (`contracts/test-naira`) | Written, used by the tests |
 | Testnet deployment | Live, see below |
 | Shortlet app (`app/`) | Live at https://onwhosewatch.vercel.app, full flow tested on testnet |
-| Car hire, equipment, event hall | Same contract with their own checklist and rules, selectable in the app. Shortlet is the most polished |
+| Car hire, equipment, event hall | Same contract with their own checklist and rules, all four tested in the app. Shortlet is the most polished |
+| Real stays (`/start`, `/stay/[id]`) | Caretaker, guest and mediator each use their own wallet on their own device. Tested end to end on testnet (stay #8) |
 
 ## On testnet
 
@@ -55,12 +64,12 @@ Needs the Stellar CLI 30 and Rust with the `wasm32v1-none` target.
 
 ## Try it
 
-Open https://onwhosewatch.vercel.app/try. No wallet needed: the page makes throwaway testnet accounts in your browser and plays every person in turn. The caretaker gets 90 seconds to inspect instead of 30 minutes so the demo ends quickly. "Use sample photos" fills in labelled stand-in photos if you are on a laptop.
+Open https://onwhosewatch.vercel.app/try. No wallet needed: the page makes and funds throwaway testnet accounts in the background as soon as it opens, then plays every person in turn. The caretaker gets 90 seconds to inspect instead of 30 minutes so the demo ends quickly. "Use sample photos" fills in labelled stand-in photos if you are on a laptop.
 
-Or press **Be the guest with my wallet** to sign the guest's steps with your own Stellar wallet (Varial/Freighter, xBull, Lobstr, Albedo, Hana and others, through Stellar Wallets Kit). Set the wallet to Testnet first. The app funds it with free test XLM for fees and mints the ₦150,000 test caution fee into it, so you need nothing beforehand.
+Or press **Be the guest with my wallet** to sign the guest's steps with your own Stellar wallet (Varial/Freighter, xBull, Lobstr, Albedo, Hana and others, through Stellar Wallets Kit). If the wallet is on Mainnet, the app shows how to switch and carries on by itself once it is on Testnet (Stellar wallets do not let a website switch networks for you). The app funds it with free test XLM for fees and mints test naira for the deposit, so you need nothing beforehand.
 
 What is mocked or simplified, so judges know:
-- Photos stay in your browser. Only their SHA-256 fingerprints go on-chain.
+- In the demo, photos stay in your browser. In real stays they are uploaded to Vercel Blob under their SHA-256, and that fingerprint is what goes on-chain.
 - Money is Test Naira, a play token anyone can mint.
 - In the default mode one browser plays caretaker, guest and mediator. With a wallet connected, only the guest is you; the caretaker and mediator are still demo keys.
 
@@ -70,7 +79,7 @@ What is mocked or simplified, so judges know:
 cd app && npm install && npm run dev
 ```
 
-No environment variables. Contract IDs are in `app/src/lib/watch.ts`.
+The demo needs no environment variables. Real stays need `BLOB_READ_WRITE_TOKEN` from a Vercel Blob store for photo uploads. Contract IDs are in `app/src/lib/watch.ts`.
 
 ## Real stays: three people, three wallets
 
