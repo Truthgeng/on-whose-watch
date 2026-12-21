@@ -34,12 +34,12 @@ export default function Host({ params }: { params: Promise<{ address: string }> 
       <p className="lede">Wallet <span className="mono">{short}</span>. These numbers are kept by the contract after every stay. Nobody can edit them, including the host and us.</p>
 
       <div className="hostgrid">
-        <div className={`card verdictcard ${s?.fair ? "fair" : s && s.rejected > 0 ? "warn" : ""}`}>
+        <div className={`card verdictcard ${s?.fair ? "good" : s && s.rejected > 0 ? "warn" : ""}`}>
           <span className="faint" style={{ fontSize: 13, fontWeight: 600 }}>In plain words</span>
           <div className="headline">
             {!s ? "Reading the record…"
               : s.returned === 0 ? "No finished stays yet"
-              : s.rejected === 0 ? `${s.returned} stays, no rejected claims`
+              : s.rejected === 0 ? `${s.returned} ${s.returned === 1 ? "stay" : "stays"}, no rejected claims`
               : `${s.rejected} of ${rec!.claimed} claims were rejected`}
           </div>
           {s && s.returned > 0 && <p>{s.rejected === 0 ? "Every claim this host made was agreed by the guest or upheld by the mediator." : "A rejected claim means the guest or mediator found the host had no case."}</p>}

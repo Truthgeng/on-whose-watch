@@ -245,7 +245,7 @@ select, input[type=number] { font: 600 15px var(--body); color: var(--ink); back
 .hostgrid { display: grid; grid-template-columns: 1fr 1.2fr; gap: 16px; margin-top: 24px; }
 @media (max-width: 900px) { .hostgrid { grid-template-columns: 1fr; } }
 .verdictcard { background: var(--ink); color: #fff; }
-.verdictcard.fair { background: #0b7a55; } .verdictcard.warn { background: #7a5a00; }
+.verdictcard.good { background: #0b7a55; } .verdictcard.warn { background: #7a5a00; }
 .verdictcard .faint { color: rgba(255,255,255,.7); }
 .verdictcard .headline { font: 800 clamp(28px, 3.6vw, 40px)/1.05 var(--display); letter-spacing: -.03em; margin: 10px 0; }
 .verdictcard p { margin: 0; color: rgba(255,255,255,.85); }
@@ -314,3 +314,5 @@ select, input[type=number] { font: 600 15px var(--body); color: var(--ink); back
 @media (max-width: 760px) { .calls > div { grid-template-columns: 1fr; gap: 4px; } }
 .market code { font: 12px ui-monospace, Menlo, monospace; background: rgba(35,56,255,.08); padding: 1px 5px; border-radius: 5px; }
 .market > div:nth-child(2) code { background: rgba(255,255,255,.15); }
+.side img { max-width: 100%; height: auto; }
+.side, .side .card { min-width: 0; }
