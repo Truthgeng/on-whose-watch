@@ -54,7 +54,7 @@ export default function Home() {
             <li className="step"><div className="n">2</div><h3>Check in, item by item</h3><p>Confirm each item and mark anything already faulty. Only now does the rent reach the caretaker. Not as described? Refuse it and your deposit comes back at once.</p></li>
             <li className="step"><div className="n">3</div><h3>Hand back, start the clock</h3><p>Photograph every item again. The caretaker gets 30 minutes to inspect while you are still there. Silence counts as accepted.</p></li>
             <li className="step"><div className="n">4</div><h3>Only the claim is held</h3><p>Claim $40 of a $100 deposit and $60 comes back to you at once. A vetted mediator decides the rest.</p></li>
-            <li className="step loop"><div className="n">5</div><h3>It goes on the record</h3><p>The return, any claim and how it ended are added to the caretaker&apos;s public record. That is what the next guest reads in step 1.</p><Link className="steplink" href="/host/GCFSMEA74ZIZKDDOP5BJEBRBLGIMGTUHAJBK5LVZKAEG3ODSXKJUT7VE">See a record</Link></li>
+            <li className="step loop"><div className="n">5</div><h3>It goes on the record</h3><p>The return, any claim and how it ended are added to the caretaker&apos;s public record. That is what the next guest reads in step 1.</p><Link className="steplink" href="/host/GALQTEPHKMDDGCTCT2PGX2NHXF2LCHCGS4AHWEKOTIKFT7GEBVVUUNOL">See a record</Link></li>
           </ol>
 
           <div className="doors">
