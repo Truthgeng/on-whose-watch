@@ -65,7 +65,7 @@ export function agreementText(a: AgreementInput): string {
     ...a.thing.items.map((it, i) => `  ${i + 1}. ${it}. Photo fingerprint ${a.photos[i] ?? "none"}`),
     ``,
     `3. Dates`,
-    `The guest may check in from ${when(a.terms.check_in)}.`,
+    Number(a.terms.check_in) === 0 ? `The guest may check in as soon as they accept the offer.` : `The guest may check in from ${when(a.terms.check_in)}.`,
     `The guest hands the place back by ${when(a.terms.return_by)}.`,
     ``,
     `4. Money`,

@@ -47,9 +47,14 @@ export async function listing(id: string) {
 }
 export const newId = () => Math.random().toString(36).slice(2, 10);
 
-/** Signatures on a stay's agreement, one small file per stay. */
-export interface SavedSignatures { stayId: string; hash: string; signatures: import("@/lib/agreement").Signature[] }
-export async function signatures(stayId: string): Promise<SavedSignatures | null> {
-  return (await readAll<SavedSignatures>(`agreements/${stayId}.json`))[0] ?? null;
+/** Signatures on a stay's agreement: one small file per party, so two signers can never overwrite each other. */
+export interface SavedSignature { stayId: string; hash: string; sig: import("@/lib/agreement").Signature }
+export async function signatures(stayId: string, hash: string) {
+  const mine = (await readAll<SavedSignature>(`agreements/${stayId}/`)).filter((x) => x.hash === hash).map((x) => x.sig);
+  // Older stays kept every signature in one file.
+  const old = (await readAll<{ hash: string; signatures: import("@/lib/agreement").Signature[] }>(`agreements/${stayId}.json`))[0];
+  const legacy = old && old.hash === hash ? old.signatures.filter((x) => !mine.some((m) => m.party === x.party)) : [];
+  return [...mine, ...legacy];
 }
-export const saveSignatures = (s: SavedSignatures) => write(`agreements/${s.stayId}.json`, s);
+export const saveSignature = (stayId: string, hash: string, sig: import("@/lib/agreement").Signature) =>
+  write(`agreements/${stayId}/${sig.party}.json`, { stayId, hash, sig } satisfies SavedSignature);

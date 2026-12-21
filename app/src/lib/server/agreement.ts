@@ -1,7 +1,7 @@
 import "server-only";
 import { Account, Keypair, Networks, Operation, StrKey, Transaction, TransactionBuilder } from "@stellar/stellar-sdk";
 import { read, WATCH_ID } from "./chain";
-import { saveSignatures, signatures } from "./store";
+import { saveSignature, signatures } from "./store";
 import { agreementText, fingerprint, SIGN_NAME, type Agreement, type AgreementInput, type Party } from "@/lib/agreement";
 import { HttpError } from "./auth";
 
@@ -17,11 +17,11 @@ export async function agreement(stayId: string): Promise<Agreement> {
   const photos = await read<unknown[]>(WATCH_ID, "get_photos", { stay, phase: 0 }).catch(() => []);
   const text = agreementText({ stayId, contract: WATCH_ID, host: t.host, thing: t, terms: s.terms, photos: photos.map(hex) });
   const hash = await fingerprint(text);
-  const saved = await signatures(stayId);
+  const saved = await signatures(stayId, hash);
   return {
     stayId, text, hash,
     parties: { caretaker: t.host, guest: s.terms.guest, mediator: s.terms.mediator },
-    signatures: saved && saved.hash === hash ? saved.signatures : [],
+    signatures: saved,
   };
 }
 
@@ -59,8 +59,9 @@ export async function signForExamples(stayId: string, keys: Keypair[]) {
     tx.sign(kp);
     const xdr = tx.toXDR();
     const { party, address } = checkSignature(xdr, a);
-    a = { ...a, signatures: [...a.signatures.filter((x) => x.party !== party), { party, address, xdr, at: Date.now() }] };
+    const sig = { party, address, xdr, at: Date.now() };
+    await saveSignature(stayId, a.hash, sig);
+    a = { ...a, signatures: [...a.signatures.filter((x) => x.party !== party), sig] };
   }
-  await saveSignatures({ stayId, hash: a.hash, signatures: a.signatures });
   return a;
 }

@@ -1,5 +1,5 @@
 import { agreement, checkSignature, signingRequest } from "@/lib/server/agreement";
-import { saveSignatures } from "@/lib/server/store";
+import { saveSignature } from "@/lib/server/store";
 import { fail, HttpError } from "@/lib/server/auth";
 
 type Ctx = { params: Promise<{ stay: string }> };
@@ -20,9 +20,8 @@ export async function POST(req: Request, { params }: Ctx) {
       return Response.json({ xdr: signingRequest(body.address, stay, a.hash), hash: a.hash });
     }
     const { party, address } = checkSignature(String(body.xdr ?? ""), a);
-    const rest = a.signatures.filter((s) => s.party !== party);
-    const signatures = [...rest, { party, address, xdr: body.xdr, at: Date.now() }];
-    await saveSignatures({ stayId: stay, hash: a.hash, signatures });
-    return Response.json({ ...a, signatures });
+    const sig = { party, address, xdr: String(body.xdr), at: Date.now() };
+    await saveSignature(stay, a.hash, sig);
+    return Response.json({ ...a, signatures: [...a.signatures.filter((s) => s.party !== party), sig] });
   } catch (e) { return fail(e); }
 }
