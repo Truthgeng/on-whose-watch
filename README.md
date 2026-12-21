@@ -9,6 +9,7 @@ We rented a shortlet in Lagos and paid a caution fee. Hours after we checked out
 1. Open https://onwhosewatch.vercel.app/try. Accounts are made in the background while the page loads, so setup is instant.
 2. Press **Use sample photos** at each step and play caretaker, guest and mediator in turn.
 3. After the return, press **Claim the bedside lamp**. The contract refuses: it was already on the caretaker's watch.
+4. Press **See the signed agreement**: the stay's terms in plain words, rebuilt from the contract in your browser and signed by all three wallets.
 
 To book like a newcomer to Lagos, open https://onwhosewatch.vercel.app/stays, pick a place marked Example, and request it with any Stellar testnet wallet (see "Find a place and book" below).
 
@@ -46,6 +47,7 @@ Built for Stellar Hacks: Full Orbit. Testnet only, not audited. All money is pla
 | Find a place and book (`/stays`, `/trips`, `/list`) | Live with seven example shortlets modelled on real Lagos listings, three of them checked in person by a sample vetted mediator. Booking, check-in, return and a refused arrival tested on testnet (stays 1 and 2) |
 | Car hire, equipment, event hall | Version 2. The same contract already runs them, with their own checklist and rules, and the contract tests cover them. The app lists only shortlets for now; switching the others on is the `LIVE` list in `app/src/lib/templates.ts`. They can still be tried in the demo |
 | Receipts, caretaker records and badge | Live, built from contract events and `get_record` |
+| Stay agreement (`/stay/<id>/agreement`) | Live. Plain-language terms rebuilt from the contract, signed by guest, caretaker and mediator wallets, checked in the browser. The guest signs before paying |
 | CI | Contract format, clippy and tests, then app lint, types and build, on every push |
 
 ## On testnet
@@ -166,7 +168,7 @@ Needs the Stellar CLI 30 and Rust with the `wasm32v1-none` target.
 
 ## Try the demo
 
-Open https://onwhosewatch.vercel.app/try. No wallet needed: the page makes and funds throwaway testnet accounts in the background as soon as it opens, then plays every person in turn. The caretaker gets 90 seconds to inspect instead of 30 minutes so the demo ends quickly. "Use sample photos" fills in labelled stand-in photos if you are on a laptop.
+Open https://onwhosewatch.vercel.app/try. No wallet needed: the page makes and funds throwaway testnet accounts in the background as soon as it opens, then plays every person in turn. The guest gets exactly the rent and deposit in play dollars, the side panel shows only this stay's money held by the contract, and all three test accounts sign the stay agreement when the offer is made. The caretaker gets 90 seconds to inspect instead of 30 minutes so the demo ends quickly. "Use sample photos" fills in labelled stand-in photos if you are on a laptop.
 
 Or press **Be the guest with my wallet** to sign the guest's steps with your own Stellar wallet (Varial/Freighter, xBull, Lobstr, Albedo, Hana and others, through Stellar Wallets Kit). If the wallet is on Mainnet, the app shows how to switch and carries on by itself once it is on Testnet (Stellar wallets do not let a website switch networks for you). The app funds it with test XLM for fees and mints play dollars, so you need nothing beforehand.
 
@@ -181,7 +183,7 @@ What is mocked or simplified, so judges know:
 cd app && npm install && npm run dev
 ```
 
-The demo needs no environment variables. Listings, requests and photo uploads need `BLOB_READ_WRITE_TOKEN` from a Vercel Blob store, and wallet sign-in needs `AUTH_SECRET`. `SAMPLE_HOST_SECRETS` holds the testnet keys of the sample caretakers. Contract IDs are in `app/src/lib/watch.ts`.
+The demo needs no environment variables. Listings, requests and photo uploads need `BLOB_READ_WRITE_TOKEN` from a Vercel Blob store, and wallet sign-in needs `AUTH_SECRET`. `SAMPLE_HOST_SECRETS` holds the testnet keys of the sample caretakers, and `SAMPLE_MEDIATOR_SECRET` the sample mediator's, so example stays come with the agreement already signed by caretaker and mediator. `PLATFORM_SECRET` is the mediator list's admin key. Contract IDs are in `app/src/lib/watch.ts`.
 
 ## How it fits together
 
@@ -196,13 +198,14 @@ flowchart LR
   W[(Watch contract<br/>Soroban, testnet)] -->|holds and pays| T[(Play dollars or USDC)]
   W -->|watch_passed, paid events| R[Receipt page]
   W -->|get_record| H[Caretaker record and badge]
+  W -->|get_stay, get_thing, get_photos| AG[Stay agreement<br/>signed by all three wallets]
   A[Next.js app on Vercel] -->|reads and builds transactions| W
   A -->|listings, requests, photos| B[(Vercel Blob)]
   B -. photo fingerprint stored on-chain .-> W
 ```
 
 - **Contracts**: `watch` holds all the rules (who holds the thing, timers, what can be claimed, where the money goes, each caretaker's record); `mediators` holds the vetted list; `test-dollar` is play money.
-- **App** (`app/`): find and book at `/stays`, requests at `/trips`, listing at `/list`, direct stays at `/start`, every stay at `/stay/<id>` with its receipt, caretaker records at `/host/<address>`, the mediator list at `/mediators`, the demo at `/try`, and `/developers` for anyone plugging in.
+- **App** (`app/`): find and book at `/stays`, requests at `/trips`, listing at `/list`, direct stays at `/start`, every stay at `/stay/<id>` with its receipt and signed agreement, caretaker records at `/host/<address>`, the mediator list at `/mediators`, the demo at `/try`, and `/developers` for anyone plugging in.
 
 ## Safety: what protects each person, and the limits
 
