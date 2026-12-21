@@ -9,8 +9,12 @@ function HostLine({ rec }: { rec?: HostRecord | null }) {
   if (rec === undefined) return <span className="hostline">Reading caretaker record…</span>;
   if (!rec) return <span className="hostline">Record unavailable</span>;
   const s = summary(rec);
+  const n = (k: number, one: string, many = one + "s") => `${k} ${k === 1 ? one : many}`;
+  const warns = [s.rejected && n(s.rejected, "claim rejected", "claims rejected"), s.cancelled && n(s.cancelled, "booking cancelled", "bookings cancelled"), s.refused && n(s.refused, "guest refused on arrival", "guests refused on arrival")].filter(Boolean) as string[];
+  const head = s.returned === 0 ? "New caretaker" : n(s.returned, "stay");
+  if (warns.length) return <span className="hostline warn">{head}, {warns.join(", ")}</span>;
   if (s.returned === 0) return <span className="hostline new">New caretaker, no finished stays</span>;
-  return <span className={`hostline ${s.fair ? "good" : "warn"}`}>{s.returned} stays, {s.fair ? "no rejected claims" : `${s.rejected} rejected, ${s.cancelled} cancelled, ${s.refused} refused`}</span>;
+  return <span className="hostline good">{head}, no rejected claims</span>;
 }
 
 export default function Stays() {

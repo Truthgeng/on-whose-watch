@@ -107,7 +107,7 @@ export default function ListingPage({ params }: { params: Promise<{ id: string }
           </div>
           <div className={`card verdictcard ${s?.fair ? "good" : s && s.returned > 0 ? "warn" : ""}`}>
             <span className="faint" style={{ fontSize: 13, fontWeight: 600 }}>Caretaker record</span>
-            <div className="headline" style={{ fontSize: 24 }}>{!s ? "Reading…" : s.returned === 0 ? "New caretaker" : s.fair ? `${s.returned} stays, no rejected claims` : `${s.returned} stays, with warnings`}</div>
+            <div className="headline" style={{ fontSize: 24 }}>{!s ? "Reading…" : s.rejected || s.refused || s.cancelled ? `${s.returned === 0 ? "New caretaker" : `${s.returned} ${s.returned === 1 ? "stay" : "stays"}`}, with warnings` : s.returned === 0 ? "New caretaker" : `${s.returned} ${s.returned === 1 ? "stay" : "stays"}, no rejected claims`}</div>
             {s && <p style={{ fontSize: 14 }}>{s.returned === 0 ? "No finished stays yet. Nothing bad, but nothing proven either." : `${rec!.claimed} claims, ${rec!.upheld} upheld. ${s.cancelled} paid bookings cancelled. ${s.refused} guests refused the place on arrival.`}</p>}
             <a href={`/host/${l.host}`} style={{ color: "#fff", fontWeight: 700, fontSize: 14 }}>Full record</a>
           </div>
