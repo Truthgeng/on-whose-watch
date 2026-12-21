@@ -130,7 +130,7 @@ export default function Try() {
   const [verdict, setVerdict] = useState<{ ok: boolean; title: string; body: string } | null>(null);
   const skew = useRef(0);
   const live = useRef({ stay: s.stay, thing: s.thing });
-  live.current = { stay: s.stay, thing: s.thing };
+  useEffect(() => { live.current = { stay: s.stay, thing: s.thing }; }, [s.stay, s.thing]);
 
   const t = TEMPLATES[s.kind];
   const kp = useCallback((r: Role) => (s.keys[r] ? Keypair.fromSecret(s.keys[r]!) : null), [s.keys]);
@@ -515,7 +515,7 @@ export default function Try() {
                   <b>{verdict.title}</b><p className="dim" style={{ margin: "6px 0 0" }}>{verdict.body}</p>
                 </div>
               )}
-              <div className="row" style={{ marginTop: 14 }}><button className="btn ghost small" onClick={() => restart()}>Run another stay</button></div>
+              <div className="row" style={{ marginTop: 14 }}><a className="btn small" href={`/stay/${s.stay}/receipt`} target="_blank" rel="noreferrer">See the receipt</a><a className="btn ghost small" href={`/host/${addr.caretaker}`} target="_blank" rel="noreferrer">Caretaker&apos;s record</a><button className="btn ghost small" onClick={() => restart()}>Run another stay</button></div>
             </Card>
           )}
         </div>

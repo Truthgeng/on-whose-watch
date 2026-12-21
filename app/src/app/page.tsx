@@ -72,10 +72,39 @@ export default function Home() {
       </section>
 
       <section className="sec">
+        <div className="wrap">
+          <div className="fair">
+            <div>
+              <h2>Fair hosts can prove it</h2>
+              <p className="lede">Every stay adds to the caretaker&apos;s public record: returns accepted, claims made, and claims a guest or mediator rejected. Nobody can edit it. A host with a clean record gets a badge for their listing, and guests can pick the host who can show they refund on time.</p>
+              <div className="ctas" style={{ marginTop: 22 }}><a className="btn" href="/start">Start a real stay</a></div>
+            </div>
+            <div className="fairdemo" aria-label="Sample host record">
+              <span className="faint" style={{ fontSize: 13, fontWeight: 600 }}>Sample host record</span>
+              <div className="fairbig">14 stays, no rejected claims</div>
+              <div className="fairstats"><div><b>12</b>accepted back</div><div><b>1</b>let the clock run out</div><div><b>1</b>claim, upheld</div></div>
+              <div className="fakebadge"><svg width="20" height="20" viewBox="0 0 32 32" aria-hidden="true"><path d="M6 4h14l6 6v18H6z" fill="#FFD23F" stroke="#0E1240" strokeWidth="2.2" strokeLinejoin="round" /><circle cx="16" cy="11" r="2.6" fill="#0E1240" /><path d="M11 19h10M11 23h7" stroke="#0E1240" strokeWidth="2.2" strokeLinecap="round" /></svg><b>On Whose Watch</b><i />14 stays, no rejected claims</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="sec">
+        <div className="wrap">
+          <h2>Built for how renting works here</h2>
+          <div className="market">
+            <div><h3>Today</h3><p>The caution fee goes into the caretaker&apos;s account. Whether it comes back, when, and how much is up to them, and a late call about a lamp is hard to argue with.</p></div>
+            <div><h3>With On Whose Watch</h3><p>The deposit sits in the contract, not with the caretaker. It comes back the moment the inspection ends, and only an amount the caretaker claims in time can be held.</p></div>
+            <div><h3>With real money</h3><p>This runs on testnet with play naira. On mainnet the deposit would be USDC on Stellar, which can already be cashed out to naira bank accounts through networks like Onafriq and Yellow Card.</p></div>
+          </div>
+        </div>
+      </section>
+
+      <section className="sec">
         <div className="wrap dev">
           <div>
             <h2>Built to plug into</h2>
-            <p className="lede">Our shortlet app uses only these public calls. Photos stay with the people who took them. Only each photo&apos;s fingerprint, both signatures and the money go on-chain.</p>
+            <p className="lede">Our shortlet app uses only these public calls. A car hire firm or booking site can call the same contract. <a href="/developers">See how to plug in</a>. Photos stay with the people who took them. Only each photo&apos;s fingerprint, both signatures and the money go on-chain.</p>
           </div>
           <pre className="code">{`create(host, name, kind, items, rules)
 offer(thing, terms, photos)    `}<span className="c">{`// host's photos`}</span>{`
@@ -98,7 +127,7 @@ accept_back(stay) | claim(stay, damage)
           <h2>Play the lamp story yourself</h2>
           <div className="ctas"><a className="btn big" href="/try">Try the live demo</a><a className="btn ghost big" href="/start">Start a real stay with friends</a></div>
         </div>
-        <footer>Built for Stellar Hacks: Full Orbit. Testnet only, with play money. Not audited.</footer>
+        <footer>Built for Stellar Hacks: Full Orbit. Testnet only, with play money. Not audited. <a href="/developers">For developers</a>.</footer>
       </div>
     </main>
   );

@@ -23,6 +23,8 @@ Built for Stellar Hacks: Full Orbit. Testnet only, not audited.
 | Testnet deployment | Live, see below |
 | Shortlet app (`app/`) | Live at https://onwhosewatch.vercel.app, full flow tested on testnet |
 | Car hire, equipment, event hall | Same contract with their own checklist and rules, all four tested in the app. Shortlet is the most polished |
+| Receipts, host records and badge | Live, built from contract events and `get_record` |
+| CI | Contract tests and app lint, types and build on every push |
 | Real stays (`/start`, `/stay/[id]`) | Caretaker, guest and mediator each use their own wallet on their own device. Tested end to end on testnet (stay #8) |
 
 ## On testnet
@@ -80,6 +82,31 @@ cd app && npm install && npm run dev
 ```
 
 The demo needs no environment variables. Real stays need `BLOB_READ_WRITE_TOKEN` from a Vercel Blob store for photo uploads. Contract IDs are in `app/src/lib/watch.ts`.
+
+## How it fits together
+
+```mermaid
+flowchart LR
+  C[Caretaker wallet] -->|create, offer, accept_back, claim| W
+  G[Guest wallet] -->|accept, hand_back, agree_claim| W
+  M[Mediator wallet] -->|decide| W
+  W[(Watch contract<br/>Soroban, testnet)] -->|holds and pays| N[(Test Naira token)]
+  W -->|watch_passed, paid events| R[Receipt page]
+  W -->|get_record| H[Host record and badge]
+  A[Next.js app on Vercel] -->|reads and builds transactions| W
+  A -->|JPEG stored under its SHA-256| B[(Vercel Blob)]
+  B -. same fingerprint stored on-chain .-> W
+```
+
+- **Contract** (`contracts/watch`): all the rules. Who holds the thing, the timers, what can be claimed, where the money goes, and each host's record.
+- **App** (`app/`): the demo at `/try`, real stays at `/start` and `/stay/<id>`, receipts at `/stay/<id>/receipt`, host records at `/host/<address>`, a badge at `/api/badge/<address>`, and `/developers` for anyone plugging in.
+- **CI** (`.github/workflows/ci.yml`): contract format, clippy and tests, then the app's lint, types and build, on every push.
+
+## Receipts and host records
+
+Every stay has a printable receipt at `/stay/<id>/receipt`: who was responsible and from when, every payment with its transaction, claims, faults and all photos with their fingerprints. It is built from the contract's own `watch_passed` and `paid` events, so anyone can check it. Testnet RPC keeps events for about a week, so older receipts show the stay without the payment lines.
+
+Each caretaker has a public record at `/host/<address>`: returns accepted, inspections left to run out, claims made, and claims agreed or upheld. The contract updates it and nobody can edit it. `/api/badge/<address>` gives an image badge to put on a listing.
 
 ## Real stays: three people, three wallets
 

@@ -1,0 +1,18 @@
+export const ERRORS_LIST: [number, string, string][] = [
+  [1, "NotFound", "No thing or stay with that number"],
+  [2, "BadRules", "Windows must be between 1 minute and 30 days"],
+  [3, "BadChecklist", "The checklist is empty or too long"],
+  [4, "MissingPhotos", "Every item needs exactly one photo fingerprint"],
+  [5, "BadAmount", "Amount is zero, negative or more than is held"],
+  [6, "BadTime", "A time in the future, or outside the allowed range"],
+  [7, "Busy", "The thing already has a stay in progress"],
+  [8, "WrongStep", "That call does not fit the stay's current step"],
+  [9, "WatchEnded", "The window has closed; it is the host's watch again"],
+  [10, "TooEarly", "The other side still has time"],
+  [11, "AlreadyFaulty", "That item was marked faulty on arrival"],
+  [12, "NotOnWatch", "The bill is dated outside the guest's watch"],
+  [13, "MediatorNotNeutral", "The mediator is the host or the guest"],
+  [14, "CannotPassOn", "This thing cannot be passed on, or not to that person"],
+  [15, "NoLateClaims", "This kind of rental takes no late bills"],
+  [16, "NotYours", "Only the host or guest can do that"],
+];

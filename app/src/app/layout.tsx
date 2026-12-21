@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Bricolage_Grotesque, Figtree } from "next/font/google";
+import Link from "next/link";
 import "./globals.css";
 
 const display = Bricolage_Grotesque({ subsets: ["latin"], variable: "--display", weight: ["500", "700", "800"] });
@@ -26,9 +27,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" className={`${display.variable} ${body.variable}`}>
       <body>
         <nav className="nav">
-          <a href="/" className="brand"><Tag />On Whose Watch</a>
+          <Link href="/" className="brand"><Tag />On Whose Watch</Link>
           <div className="navr">
-            <a className="navlink hide-sm" href="/#how">How it works</a>
+            <Link className="navlink hide-sm" href="/#how">How it works</Link>
             <a className="navlink hide-sm" href="https://github.com/Truthgeng/on-whose-watch">Code</a>
             <a className="navlink" href="/start">Real stay</a>
             <a className="btn" href="/try">Try the demo</a>

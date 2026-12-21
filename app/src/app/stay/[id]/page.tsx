@@ -50,6 +50,10 @@ function Shots({ items, hashes, faults, mine, onPick, onToggle, uploading }: {
   );
 }
 
+function Act({ label, onClick, disabled, kind, busy }: { label: string; onClick: () => void; disabled?: boolean; kind?: string; busy: string | null }) {
+  return <button className={`btn ${kind ?? ""}`} disabled={!!busy || disabled} onClick={onClick}>{label}</button>;
+}
+
 export default function StayPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const w = useWallet();
@@ -173,11 +177,10 @@ export default function StayPage({ params }: { params: Promise<{ id: string }> }
     const r = await call(WATCH_ID, sg(), "claim_late", { stay: sid, amount: toKobo(lateAmt), happened_at: BigInt(at), evidence: await evidence(`fine ${id} ${Date.now()}`) });
     return { text: "Late bill accepted. The guest can agree or the mediator decides.", hash: r.hash };
   });
+  const cancel = () => run("Cancelling (approve in your wallet)", async () => ({ text: step === 1 ? "Cancelled. The deposit went back to the guest." : "Offer cancelled.", hash: (await call(WATCH_ID, sg(), "cancel", { stay: sid, by: me })).hash }));
+  const overdue = () => run("Starting the clock (approve in your wallet)", async () => ({ text: "The guest did not hand back, so the inspection clock has started.", hash: (await call(WATCH_ID, sg(), "open_overdue", { stay: sid })).hash }));
   const settle = () => run("Settling (approve in your wallet)", async () => ({ text: "Settled. The money went where the rules say.", hash: (await call(WATCH_ID, sg(), "settle", { stay: sid })).hash }));
 
-  const Act = ({ label, onClick, disabled, kind }: { label: string; onClick: () => void; disabled?: boolean; kind?: string }) => (
-    <button className={`btn ${kind ?? ""}`} disabled={!!busy || disabled} onClick={onClick}>{label}</button>
-  );
   const isHolder = me === stay.holder;
   const totalClaim = stay.claims.reduce((a, c) => a + toNaira(c.amount), 0);
 
@@ -195,24 +198,30 @@ export default function StayPage({ params }: { params: Promise<{ id: string }> }
         )}
         <Shots items={thing.items} hashes={[]} mine={mine} onPick={pick} onToggle={(i) => setFaults((f) => (f.includes(i) ? f.filter((x) => x !== i) : [...f, i]))} faults={faults} uploading={up} />
         <div className="row"><button className="btn ghost small" onClick={samples("On arrival")} disabled={up !== null}>Use sample photos</button>
-          <Act label={`Pay ${fmt(deposit)} and take it`} onClick={accept} disabled={!allMine || (bal ?? 0) < deposit} /></div>
+          <Act busy={busy} label={`Pay ${fmt(deposit)} and take it`} onClick={accept} disabled={!allMine || (bal ?? 0) < deposit} /><Act busy={busy} label="Decline the offer" onClick={cancel} kind="ghost" /></div>
       </>
     );
+    else if (myRole === "caretaker") panel = (<><h3>Waiting for the guest</h3><p className="dim">Send them the link on the right. If they will not come, you can cancel. Nothing has been paid yet.</p><div className="row" style={{ marginTop: 12 }}><Act busy={busy} label="Cancel this offer" onClick={cancel} kind="ghost" /></div></>);
   } else if (step === 1) {
     status = "The guest marked items as already faulty. Waiting for the caretaker to agree.";
-    if (myRole === "caretaker") panel = (<><h3>The guest marked {stay.faults.length} item(s) faulty</h3><p className="dim">Look at their arrival photos. Once you agree, those items can never be claimed for.</p><div className="row" style={{ marginTop: 12 }}><Act label="Agree to these faults" onClick={agreeFaults} /></div></>);
+    if (myRole === "caretaker") panel = (<><h3>The guest marked {stay.faults.length} item(s) faulty</h3><p className="dim">Look at their arrival photos. Once you agree, those items can never be claimed for.</p><div className="row" style={{ marginTop: 12 }}><Act busy={busy} label="Agree to these faults" onClick={agreeFaults} /><Act busy={busy} label="Cancel and refund the guest" onClick={cancel} kind="ghost" /></div></>);
+    else if (myRole === "guest") panel = (<><h3>Waiting for the caretaker to agree</h3><p className="dim">You marked {stay.faults.length} item(s) as already faulty. If the caretaker will not agree, you can cancel and get your full deposit back.</p><div className="row" style={{ marginTop: 12 }}><Act busy={busy} label="Cancel and get my deposit back" onClick={cancel} kind="ghost" /></div></>);
   } else if (step === 2) {
     status = `On the ${nameOf(stay.holder)}'s watch. Anything that happens now is their responsibility.`;
-    if (stay.next_holder && me === stay.next_holder) panel = (<><h3>You have been asked to take over</h3><p className="dim">Once you sign, anything that happens is on your watch until you hand back.</p><div className="row" style={{ marginTop: 12 }}><Act label="Sign and take over" onClick={takeOver} /></div></>);
+    const due = Number(stay.terms.return_by);
+    if (myRole === "caretaker" && !isHolder) panel = now > due
+      ? (<><h3>The guest is late</h3><p className="dim">They were due back {new Date(due * 1000).toLocaleString()}. Start the inspection clock without their checkout photos. Your inspection is then judged against the arrival photos.</p><div className="row" style={{ marginTop: 12 }}><Act busy={busy} label="Start the inspection clock" onClick={overdue} kind="bad" /></div></>)
+      : (<><h3>On the guest&apos;s watch</h3><p className="dim">Due back {new Date(due * 1000).toLocaleString()} ({clock(due - now)} from now). If they do not hand back by then, you can start the inspection clock yourself.</p></>);
+    if (stay.next_holder && me === stay.next_holder) panel = (<><h3>You have been asked to take over</h3><p className="dim">Once you sign, anything that happens is on your watch until you hand back.</p><div className="row" style={{ marginTop: 12 }}><Act busy={busy} label="Sign and take over" onClick={takeOver} /></div></>);
     else if (isHolder) panel = (
       <>
         <h3>Check out</h3>
         <p className="dim">Photograph every item as you leave it. The caretaker can only claim for what these photos and the inspection show.</p>
         <Shots items={thing.items} hashes={[]} mine={mine} onPick={pick} uploading={up} />
-        <div className="row"><button className="btn ghost small" onClick={samples("At checkout")} disabled={up !== null}>Use sample photos</button><Act label="Hand back" onClick={handBack} disabled={!allMine} /></div>
+        <div className="row"><button className="btn ghost small" onClick={samples("At checkout")} disabled={up !== null}>Use sample photos</button><Act busy={busy} label="Hand back" onClick={handBack} disabled={!allMine} /></div>
         {thing.rules.can_pass && !stay.next_holder && (
           <div style={{ marginTop: 18 }}><p className="dim" style={{ marginBottom: 8 }}>Or pass it to a vendor, who signs to become responsible:</p>
-            <div className="row"><input className="addr" style={{ flex: "1 1 260px" }} placeholder="Vendor's wallet address (G…)" value={passTo} onChange={(e) => setPassTo(e.target.value)} /><Act label="Invite vendor" onClick={passOn} kind="ghost" disabled={!passTo.trim()} /></div></div>
+            <div className="row"><input className="addr" style={{ flex: "1 1 260px" }} placeholder="Vendor's wallet address (G…)" value={passTo} onChange={(e) => setPassTo(e.target.value)} /><Act busy={busy} label="Invite vendor" onClick={passOn} kind="ghost" disabled={!passTo.trim()} /></div></div>
         )}
       </>
     );
@@ -222,27 +231,27 @@ export default function StayPage({ params }: { params: Promise<{ id: string }> }
       <>
         <h3>Inspect before the clock runs out</h3>
         <p className="dim">Compare the guest&apos;s checkout photos with yours. Claim everything in one go. Only the amount you claim is held.</p>
-        <div className="row" style={{ marginTop: 12 }}><Act label="All good, accept it back" onClick={acceptBack} /></div>
+        <div className="row" style={{ marginTop: 12 }}><Act busy={busy} label="All good, accept it back" onClick={acceptBack} /></div>
         <div className="row" style={{ marginTop: 12 }}>
           <select value={claimItem} onChange={(e) => setClaimItem(Number(e.target.value))}>{thing.items.map((it, i) => <option key={it} value={i} disabled={stay.faults.includes(i)}>{it}{stay.faults.includes(i) ? " (already faulty)" : ""}</option>)}</select>
           <input type="number" value={claimAmt} min={1} max={deposit} onChange={(e) => setClaimAmt(Number(e.target.value))} style={{ width: 130 }} />
-          <Act label={`Claim ${fmt(claimAmt)}`} onClick={claim} kind="bad" />
+          <Act busy={busy} label={`Claim ${fmt(claimAmt)}`} onClick={claim} kind="bad" />
         </div>
       </>
     );
-    else if (left === 0 && me) panel = (<><h3>Time is up</h3><p className="dim">Anyone can settle now. The full deposit goes back to the guest.</p><div className="row" style={{ marginTop: 12 }}><Act label="Settle and release the deposit" onClick={settle} /></div></>);
+    else if (left === 0 && me) panel = (<><h3>Time is up</h3><p className="dim">Anyone can settle now. The full deposit goes back to the guest.</p><div className="row" style={{ marginTop: 12 }}><Act busy={busy} label="Settle and release the deposit" onClick={settle} /></div></>);
   } else if (step === 4) {
     status = left > 0 ? `The caretaker claimed ${fmt(toNaira(stay.disputed))}. Only that is held. The guest can agree, or the mediator decides.` : "No decision in time, so the held amount goes back to the guest.";
-    if (left === 0 && me) panel = (<><h3>Time is up</h3><p className="dim">Nobody decided, so anyone can settle and the held money goes back to the guest.</p><div className="row" style={{ marginTop: 12 }}><Act label="Settle" onClick={settle} /></div></>);
-    else if (myRole === "guest") panel = (<><h3>The caretaker claimed {fmt(toNaira(stay.disputed))}</h3><p className="dim">If it is fair, agree and it is paid from your deposit. If not, do nothing and the mediator decides. If nobody acts before the deadline, you get it back.</p><div className="row" style={{ marginTop: 12 }}><Act label="Agree to pay it" onClick={agreeClaim} /></div></>);
-    else if (myRole === "mediator") panel = (<><h3>You decide this claim</h3><p className="dim">Look at the caretaker&apos;s photo and the guest&apos;s checkout photo of the item. Award anything from ₦0 to {fmt(toNaira(stay.disputed))}.</p><div className="row" style={{ marginTop: 12 }}><input type="number" value={award} min={0} max={toNaira(stay.disputed)} onChange={(e) => setAward(Number(e.target.value))} style={{ width: 140 }} /><Act label={`Award ${fmt(award)} to the caretaker`} onClick={decide} /></div></>);
+    if (left === 0 && me) panel = (<><h3>Time is up</h3><p className="dim">Nobody decided, so anyone can settle and the held money goes back to the guest.</p><div className="row" style={{ marginTop: 12 }}><Act busy={busy} label="Settle" onClick={settle} /></div></>);
+    else if (myRole === "guest") panel = (<><h3>The caretaker claimed {fmt(toNaira(stay.disputed))}</h3><p className="dim">If it is fair, agree and it is paid from your deposit. If not, do nothing and the mediator decides. If nobody acts before the deadline, you get it back.</p><div className="row" style={{ marginTop: 12 }}><Act busy={busy} label="Agree to pay it" onClick={agreeClaim} /></div></>);
+    else if (myRole === "mediator") panel = (<><h3>You decide this claim</h3><p className="dim">Look at the caretaker&apos;s photo and the guest&apos;s checkout photo of the item. Award anything from ₦0 to {fmt(toNaira(stay.disputed))}.</p><div className="row" style={{ marginTop: 12 }}><input type="number" value={award} min={0} max={toNaira(stay.disputed)} onChange={(e) => setAward(Number(e.target.value))} style={{ width: 140 }} /><Act busy={busy} label={`Award ${fmt(award)} to the caretaker`} onClick={decide} /></div></>);
   } else if (step === 5) {
     status = lateLeft > 0 ? `Back with the caretaker. ${fmt(toNaira(stay.late_hold))} is kept back for late bills dated during the hire.` : "The late-bill window is over.";
-    if (lateLeft === 0 && me) panel = (<><h3>Late-bill window closed</h3><div className="row" style={{ marginTop: 12 }}><Act label="Settle and release the rest" onClick={settle} /></div></>);
-    else if (myRole === "caretaker") panel = (<><h3>A bill arrived later?</h3><p className="dim">A traffic fine or toll counts only if it is dated while the guest had it. Anything dated after the return is refused.</p><div className="row" style={{ marginTop: 12 }}><input type="datetime-local" value={lateWhen} onChange={(e) => setLateWhen(e.target.value)} className="addr" style={{ width: 230 }} /><input type="number" value={lateAmt} onChange={(e) => setLateAmt(Number(e.target.value))} style={{ width: 120 }} /><Act label="Send late bill" onClick={claimLate} kind="bad" /></div></>);
+    if (lateLeft === 0 && me) panel = (<><h3>Late-bill window closed</h3><div className="row" style={{ marginTop: 12 }}><Act busy={busy} label="Settle and release the rest" onClick={settle} /></div></>);
+    else if (myRole === "caretaker") panel = (<><h3>A bill arrived later?</h3><p className="dim">A traffic fine or toll counts only if it is dated while the guest had it. Anything dated after the return is refused.</p><div className="row" style={{ marginTop: 12 }}><input type="datetime-local" value={lateWhen} onChange={(e) => setLateWhen(e.target.value)} className="addr" style={{ width: 230 }} /><input type="number" value={lateAmt} onChange={(e) => setLateAmt(Number(e.target.value))} style={{ width: 120 }} /><Act busy={busy} label="Send late bill" onClick={claimLate} kind="bad" /></div></>);
   } else if (step === 6) {
     status = "Closed. It is on the caretaker's watch, and every naira has gone where the rules say.";
-    if (myRole === "caretaker") panel = (<><h3>Something broke after the guest left?</h3><p className="dim">Try to claim for it. The contract refuses, because it was on your watch.</p><div className="row" style={{ marginTop: 12 }}><Act label={`Claim for the ${thing.items[0].toLowerCase()} now`} onClick={lateTry} kind="bad" /></div></>);
+    if (myRole === "caretaker") panel = (<><h3>Something broke after the guest left?</h3><p className="dim">Try to claim for it. The contract refuses, because it was on your watch.</p><div className="row" style={{ marginTop: 12 }}><Act busy={busy} label={`Claim for the ${thing.items[0].toLowerCase()} now`} onClick={lateTry} kind="bad" /></div></>);
   } else {
     status = "This offer was cancelled.";
   }
@@ -296,6 +305,7 @@ export default function StayPage({ params }: { params: Promise<{ id: string }> }
             <div className="big" style={{ textTransform: "capitalize" }}><span className={`av ${nameOf(holderNow)}`}>{nameOf(holderNow)[0].toUpperCase()}</span>{nameOf(holderNow)}</div>
             <span className="dim" style={{ fontSize: 14 }}>{short(holderNow)}</span>
           </div>
+          {step >= 6 && <a className="btn key" href={`/stay/${id}/receipt`} style={{ width: "100%" }}>View the receipt</a>}
           <div className="card">
             <h3>Share this stay</h3>
             <p className="dim" style={{ fontSize: 14, margin: "6px 0 12px" }}>Send this link to the guest and the mediator. Each opens it and connects their own wallet.</p>
@@ -306,7 +316,7 @@ export default function StayPage({ params }: { params: Promise<{ id: string }> }
             <h3>People</h3>
             <div className="history">
               {([["caretaker", thing.host], ["guest", stay.terms.guest], ["mediator", stay.terms.mediator]] as [Role, Addr][]).map(([r, a]) => (
-                <div key={r}><span className={`av ${r}`}>{r[0].toUpperCase()}</span>{r}{a === me && " (you)"}<small className="mono">{short(a)}</small></div>
+                <div key={r}><span className={`av ${r}`}>{r[0].toUpperCase()}</span>{r}{a === me && " (you)"}{r === "caretaker" && <a href={`/host/${a}`} style={{ fontSize: 13, color: "var(--cobalt)", fontWeight: 700, textTransform: "none" }}>Record</a>}<small className="mono">{short(a)}</small></div>
               ))}
             </div>
           </div>
