@@ -1,8 +1,8 @@
 # On Whose Watch
 
-We rented a shortlet in Lagos and paid a ₦150,000 caution fee. Hours after we checked out, the caretaker called about a broken lamp. Our video had missed that corner, so we had to replace the lamp before we got our money back.
+We rented a shortlet in Lagos and paid a caution fee. Hours after we checked out, the caretaker called about a broken lamp. Our video had missed that corner, so we had to replace the lamp before we got our money back.
 
-**Watch** is a handover layer for anything that is rented out. One person is always responsible for the thing. That responsibility passes from host to guest and back, signed by both sides, on Stellar. A host can only claim for what happened on the guest's watch.
+**On Whose Watch** is a booking and handover layer for anything that is rented out. One person is always responsible for the thing, and that responsibility passes from caretaker to guest and back, signed by both sides, on Stellar. Rent and deposit are held by the contract. The rent reaches the caretaker only when the guest checks in, and the caretaker can only claim for what happened on the guest's watch.
 
 ## Judge it in three minutes
 
@@ -10,51 +10,89 @@ We rented a shortlet in Lagos and paid a ₦150,000 caution fee. Hours after we 
 2. Press **Use sample photos** at each step and play caretaker, guest and mediator in turn.
 3. After the return, press **Claim the bedside lamp**. The contract refuses: it was already on the caretaker's watch.
 
-To try it as three real people, start at https://onwhosewatch.vercel.app/start (see "Real stays" below).
+To book like a newcomer to Lagos, open https://onwhosewatch.vercel.app/stays, pick a place marked Sample, and request it with any Stellar testnet wallet (see "Find a place and book" below).
 
 ## Status
 
-Built for Stellar Hacks: Full Orbit. Testnet only, not audited.
+Built for Stellar Hacks: Full Orbit. Testnet only, not audited. All money is play dollars or test USDC.
 
 | Part | State |
 | --- | --- |
-| Watch contract (`contracts/watch`) | Written, 21 tests passing |
-| Test Naira, a play-money token (`contracts/test-naira`) | Written, used by the tests |
+| Watch contract (`contracts/watch`) | 30 tests passing: rent held until check-in, booking ahead, refusing a place on arrival, no-shows, cancellations, claims, late bills |
+| Mediator list (`contracts/mediators`) | 2 tests passing. Anyone applies, the platform approves or adds people directly |
+| Play Dollar (`contracts/test-dollar`) | Play-money token, 2 decimals, anyone can mint |
 | Testnet deployment | Live, see below |
-| Shortlet app (`app/`) | Live at https://onwhosewatch.vercel.app, full flow tested on testnet |
-| Car hire, equipment, event hall | Same contract with their own checklist and rules, all four tested in the app. Shortlet is the most polished |
-| Receipts, host records and badge | Live, built from contract events and `get_record` |
-| CI | Contract tests and app lint, types and build on every push |
-| Real stays (`/start`, `/stay/[id]`) | Caretaker, guest and mediator each use their own wallet on their own device. Tested end to end on testnet (stay #8) |
+| App (`app/`) | Live at https://onwhosewatch.vercel.app |
+| Find a place and book (`/stays`, `/trips`, `/list`) | Live with four sample listings. Booking, check-in, return and a refused arrival tested on testnet (stays 1 and 2) |
+| Car hire, equipment, event hall | Same contract with their own checklist and rules. Shortlet is the most polished |
+| Receipts, caretaker records and badge | Live, built from contract events and `get_record` |
+| CI | Contract format, clippy and tests, then app lint, types and build, on every push |
 
 ## On testnet
 
 | Contract | ID |
 | --- | --- |
-| Watch | [`CBUBQN5FBCUH7ELDTRFH2VAUIKEDZ5YUXDBNDNXDZMSFZ3NL6ZKLRDNK`](https://stellar.expert/explorer/testnet/contract/CBUBQN5FBCUH7ELDTRFH2VAUIKEDZ5YUXDBNDNXDZMSFZ3NL6ZKLRDNK) |
-| Test Naira (tNGN) | [`CAKDJ742S3MDZHM7I66GOHRPE7ZFRNMQUNAZEOR6FKONTOVZOHOJDYN4`](https://stellar.expert/explorer/testnet/contract/CAKDJ742S3MDZHM7I66GOHRPE7ZFRNMQUNAZEOR6FKONTOVZOHOJDYN4) |
+| Watch | [`CAUMNQSGVYPZLTX4WULBWWF33PFUJCB7TYHL5EEUJQ4SEDJTVSPSWABY`](https://stellar.expert/explorer/testnet/contract/CAUMNQSGVYPZLTX4WULBWWF33PFUJCB7TYHL5EEUJQ4SEDJTVSPSWABY) |
+| Mediator list | [`CCJHK6LNDMQ6BAWP2BGHQ6WLKT3IXVWKTXDLPT7RXYNX3JS5H3KFRDGS`](https://stellar.expert/explorer/testnet/contract/CCJHK6LNDMQ6BAWP2BGHQ6WLKT3IXVWKTXDLPT7RXYNX3JS5H3KFRDGS) |
+| Play Dollar (tUSD) | [`CAM5TJPZDRKEM3BDTDQWOSRM6XIPBX7YXXHZUDNNN4QFYSMHL5P26AXX`](https://stellar.expert/explorer/testnet/contract/CAM5TJPZDRKEM3BDTDQWOSRM6XIPBX7YXXHZUDNNN4QFYSMHL5P26AXX) |
+| Test USDC (Stellar's test anchor) | [`CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`](https://stellar.expert/explorer/testnet/contract/CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA) |
+
+The first version of the contract (`CBUBQN5…RDNK`, with a test naira token) is still on testnet with its own stays. The app now uses only the contracts above.
 
 ### The lamp story, as real transactions
 
-`scripts/lamp-story.sh` replays it with a 60-second inspection window. Run of 20 Dec 2026 (thing 2, stay 1):
+`scripts/lamp-story.sh` replays it with a 60-second inspection window. Run of 21 Dec 2026 (thing 3, stay 3):
 
 | Step | Transaction |
 | --- | --- |
-| Caretaker lists the shortlet (lamp, TV, keys) | [`1266f02c…`](https://stellar.expert/explorer/testnet/tx/1266f02c4291abdbadba81782d360e5ed1d6c353cda6cdb997536dba31fba6a2) |
-| Caretaker photographs every item and offers it | [`c20333af…`](https://stellar.expert/explorer/testnet/tx/c20333af5ec20beaa97c453153a09a1ef48995a8e98e5fd9b975f8f6732048b3) |
-| Guest checks every item and pays ₦150,000 test naira | [`e343bd98…`](https://stellar.expert/explorer/testnet/tx/e343bd98fef58b594b322aedae819ed6ba7dbdd38e8a9fac81780152db4c535b) |
-| Guest hands back with a photo of every item | [`ec207a8d…`](https://stellar.expert/explorer/testnet/tx/ec207a8deeabe418495ffef222d3b6b08bdc8fbed4327566f59aeaeb23bce323) |
-| Caretaker accepts; the fee goes back to the guest | [`71aae922…`](https://stellar.expert/explorer/testnet/tx/71aae922f6cc42438715e7a8ddba1af7ad7855911a006cd30f0b4988a1084c7b) |
+| Caretaker lists the shortlet (lamp, TV, keys) | [`80a0a3dd…`](https://stellar.expert/explorer/testnet/tx/80a0a3dd8ac73c58cc3929d4703270d83c41e4e12bf99bf6b9bf08729b5d5692) |
+| Caretaker photographs every item and offers it | [`19d67be7…`](https://stellar.expert/explorer/testnet/tx/19d67be7168c7e5b9272f02ddbe674746482deb1a85e84678aa8a364276990b3) |
+| Guest checks every item, pays $60 rent and a $100 caution fee | [`74ef54c2…`](https://stellar.expert/explorer/testnet/tx/74ef54c2b838ef6243284f5e0d77053320c1c507eab65e9e7af0bd7c298f51d3) |
+| Guest hands back with a photo of every item | [`8fadc898…`](https://stellar.expert/explorer/testnet/tx/8fadc89818c0028a263d4aaa1cc15f42c2090e586f4e06e3f8e0de3d5ec2b306) |
+| Caretaker accepts; the caution fee goes back to the guest | [`f4524c0d…`](https://stellar.expert/explorer/testnet/tx/f4524c0d42f491b87eb9575b9fc9a39e27664dbc976b32a1d29d425d95c8904d) |
 | 70 seconds later the caretaker claims the lamp | Refused in simulation: `Error(Contract, #9)`, `WatchEnded` |
 
 A refused claim never reaches the ledger, so it has no hash. Run the script to see it yourself.
+
+## Find a place and book
+
+This is the path for someone arriving in Lagos for the first time.
+
+1. **Find a place** (`/stays`). Search by area or name and filter by kind. Every card shows the caretaker's record from the contract: finished stays, rejected claims, cancelled bookings and guests who refused the place on arrival.
+2. **Read the listing** (`/stays/<id>`). Photos of every item, the checklist, the price, and how the money is held. The caretaker's full record is one tap away.
+3. **Request it.** Pick dates and send a message. The guest signs in by signing a message with their wallet (nothing is paid). The caretaker sees the request in **My trips** and answers with an on-chain offer, choosing a mediator from the vetted list. The four sample places are run by test caretakers that answer at once, with check-in opening about a minute later so the whole stay can be tried in one sitting.
+4. **Book.** The guest pays rent and deposit into the contract. The caretaker still has nothing.
+5. **Check in.** The guest photographs every item and accepts, and only then does the rent reach the caretaker. If the place is not as described, the guest refuses it instead: the deposit comes back at once and the mediator decides how much of the rent the caretaker keeps.
+6. **Hand back.** The caretaker inspects within the window. After that nothing can be claimed and the deposit goes back.
+
+Caretakers list their own places at `/list` and answer requests in `/trips`. Anyone can still set up a stay with someone they already know at `/start`.
+
+This was run on testnet on 21 Dec 2026 with separate keys for guests, caretakers and mediator:
+
+| Stay | What happened | Money |
+| --- | --- | --- |
+| 1, Lekki 2-bed | Booked, checked in, handed back, accepted | Guest paid $220. Caretaker had $0 until check-in, then $120 rent. Guest got the $100 deposit back |
+| 2, Yaba studio | Booked, refused on arrival, mediator decided | Deposit of $60 back at once. Mediator gave the caretaker $20 of the $70 rent and $50 went back to the guest. The caretaker's record shows one refused arrival |
+
+## Vetted mediators
+
+A mediator decides only when the two sides disagree: a damage claim or a refused arrival. They can award between nothing and the amount in question, and if they do nothing the guest gets it back.
+
+The list lives in its own contract (`contracts/mediators`). Anyone can `apply`; the platform can `approve`, `add` or `remove` people, and can hand the list to someone else with `set_admin`. The Watch contract checks the list when an offer is made and stores whether the mediator was on it (`vetted`), so a guest can see that on the stay page and receipt. See `/mediators`. The two approved names and one applicant there are samples.
+
+## Money
+
+Everything is priced in dollars. On testnet there are two choices:
+
+- **Play dollars** (tUSD). Free to mint from the app, for trying things out.
+- **USDC by bank transfer.** The guest presses **Add USDC**: the app adds a USDC trustline to their wallet, signs in to a licensed payment provider with the wallet (SEP-10), and opens the provider's own page (SEP-24). On testnet this is Stellar's test anchor (`testanchor.stellar.org`), which takes pretend money and caps a transfer at 10 USDC, so the USDC sample listing is priced to fit. On mainnet the same calls would go to a provider that takes local bank transfers.
 
 ## Deploy it yourself
 
 Needs the Stellar CLI 30 and Rust with the `wasm32v1-none` target.
 
 ```
-./scripts/deploy-testnet.sh   # builds, funds three throwaway accounts, deploys
+./scripts/deploy-testnet.sh   # builds, funds throwaway accounts, deploys the three contracts, vets the demo mediator
 ./scripts/lamp-story.sh       # replays the lamp story
 ```
 
@@ -62,18 +100,18 @@ Needs the Stellar CLI 30 and Rust with the `wasm32v1-none` target.
 
 - It cannot prove who broke something. It settles who was responsible at the time.
 - Only photo fingerprints go on-chain. A fingerprint shows a photo was not changed later, not that the photo is honest.
-- The mediator is a person both sides accept before the stay. A bad choice gives a bad decision.
+- Being on the mediator list means the platform approved someone. It does not make every decision right.
 
-## Try it
+## Try the demo
 
 Open https://onwhosewatch.vercel.app/try. No wallet needed: the page makes and funds throwaway testnet accounts in the background as soon as it opens, then plays every person in turn. The caretaker gets 90 seconds to inspect instead of 30 minutes so the demo ends quickly. "Use sample photos" fills in labelled stand-in photos if you are on a laptop.
 
-Or press **Be the guest with my wallet** to sign the guest's steps with your own Stellar wallet (Varial/Freighter, xBull, Lobstr, Albedo, Hana and others, through Stellar Wallets Kit). If the wallet is on Mainnet, the app shows how to switch and carries on by itself once it is on Testnet (Stellar wallets do not let a website switch networks for you). The app funds it with free test XLM for fees and mints test naira for the deposit, so you need nothing beforehand.
+Or press **Be the guest with my wallet** to sign the guest's steps with your own Stellar wallet (Varial/Freighter, xBull, Lobstr, Albedo, Hana and others, through Stellar Wallets Kit). If the wallet is on Mainnet, the app shows how to switch and carries on by itself once it is on Testnet (Stellar wallets do not let a website switch networks for you). The app funds it with test XLM for fees and mints play dollars, so you need nothing beforehand.
 
 What is mocked or simplified, so judges know:
 - In the demo, photos stay in your browser. In real stays they are uploaded to Vercel Blob under their SHA-256, and that fingerprint is what goes on-chain.
-- Money is Test Naira, a play token anyone can mint.
-- In the default mode one browser plays caretaker, guest and mediator. With a wallet connected, only the guest is you; the caretaker and mediator are still demo keys.
+- Sample listings, sample caretakers and sample mediators are labelled as samples on every page. Their photos are drawn stand-ins.
+- Listings and booking requests are stored by the app (Vercel Blob). Offers, payments, check-in, returns, claims, decisions and records are on-chain.
 
 ### Run the app locally
 
@@ -81,61 +119,51 @@ What is mocked or simplified, so judges know:
 cd app && npm install && npm run dev
 ```
 
-The demo needs no environment variables. Real stays need `BLOB_READ_WRITE_TOKEN` from a Vercel Blob store for photo uploads. Contract IDs are in `app/src/lib/watch.ts`.
+The demo needs no environment variables. Listings, requests and photo uploads need `BLOB_READ_WRITE_TOKEN` from a Vercel Blob store, and wallet sign-in needs `AUTH_SECRET`. `SAMPLE_HOST_SECRETS` holds the testnet keys of the sample caretakers. Contract IDs are in `app/src/lib/watch.ts`.
 
 ## How it fits together
 
 ```mermaid
 flowchart LR
-  C[Caretaker wallet] -->|create, offer, accept_back, claim| W
-  G[Guest wallet] -->|accept, hand_back, agree_claim| W
+  G[Guest wallet] -->|book, accept, refuse_arrival, hand_back| W
+  C[Caretaker wallet] -->|create, offer, accept_back, claim, cancel| W
   M[Mediator wallet] -->|decide| W
-  W[(Watch contract<br/>Soroban, testnet)] -->|holds and pays| N[(Test Naira token)]
+  M -->|apply| L[(Mediator list)]
+  P[Platform] -->|approve, add, remove| L
+  W -->|is_approved| L
+  W[(Watch contract<br/>Soroban, testnet)] -->|holds and pays| T[(Play dollars or USDC)]
   W -->|watch_passed, paid events| R[Receipt page]
-  W -->|get_record| H[Host record and badge]
+  W -->|get_record| H[Caretaker record and badge]
   A[Next.js app on Vercel] -->|reads and builds transactions| W
-  A -->|JPEG stored under its SHA-256| B[(Vercel Blob)]
-  B -. same fingerprint stored on-chain .-> W
+  A -->|listings, requests, photos| B[(Vercel Blob)]
+  B -. photo fingerprint stored on-chain .-> W
 ```
 
-- **Contract** (`contracts/watch`): all the rules. Who holds the thing, the timers, what can be claimed, where the money goes, and each host's record.
-- **App** (`app/`): the demo at `/try`, real stays at `/start` and `/stay/<id>`, receipts at `/stay/<id>/receipt`, host records at `/host/<address>`, a badge at `/api/badge/<address>`, and `/developers` for anyone plugging in.
-- **CI** (`.github/workflows/ci.yml`): contract format, clippy and tests, then the app's lint, types and build, on every push.
+- **Contracts**: `watch` holds all the rules (who holds the thing, timers, what can be claimed, where the money goes, each caretaker's record); `mediators` holds the vetted list; `test-dollar` is play money.
+- **App** (`app/`): find and book at `/stays`, requests at `/trips`, listing at `/list`, direct stays at `/start`, every stay at `/stay/<id>` with its receipt, caretaker records at `/host/<address>`, the mediator list at `/mediators`, the demo at `/try`, and `/developers` for anyone plugging in.
 
 ## Safety: what protects each person, and the limits
 
-**Guest.** The deposit is held by the contract, never by the caretaker. Late claims, second claim lists and claims on items marked faulty on arrival are refused. Before paying, the stay page shows a "check before you pay" box: the caretaker's record (with a warning if the wallet has no finished stays), the mediator's history, the contract the wallet should name, the real site address, and a reminder to pay rent only after checking in. The pay button stays off until the guest ticks that they accept the mediator.
+**Guest.** Rent and deposit sit in the contract. The rent reaches the caretaker only at check-in, and a guest who finds the place not as described refuses it: the deposit comes back at once and a mediator decides the rent. A caretaker who cancels a paid booking refunds everything and it shows on their record. Late claims, second claim lists and claims on items marked faulty on arrival are refused. Before paying, the stay page shows the caretaker's record, whether the mediator is vetted, the contract the wallet should name and the real site address, and the pay button stays off until the guest ticks that they accept the mediator.
 
-**Caretaker.** The guest gets nothing until the full deposit is paid. If the guest never hands back, `open_overdue` starts the inspection clock after the return time. The caretaker sees the guest's past stays and claims when entering their address.
+**Caretaker.** Nothing happens until the guest pays in full. A guest who books and never comes loses the rent (not the deposit) after the arrival window. If the guest never hands back, `open_overdue` starts the inspection clock. The caretaker sees the guest's past stays and claims before answering a request.
 
-**Mediator.** Accepted by both sides before the stay and must be a third wallet. Can award between zero and what is held. Silence returns the money to the guest.
+**Mediator.** Must be a third wallet. Can award between zero and what is in question. Silence returns the money to the guest.
 
 **Known limits and what reduces them:**
 
 | Risk | What the app does about it | What is still open |
 | --- | --- | --- |
-| Fake caretaker listing a place they do not own | The deposit sits in the contract, so a fake host cannot take it. New wallets are flagged. Public records make repeat offenders visible. | Ownership is not checked. A booking platform would add ID or ownership checks on top. Rent paid outside the app is not protected. |
-| Biased mediator | Both sides must accept them before paying; the guest ticks to confirm. Awards are capped at the claim. Mediator history is shown. | A biased mediator can still award up to the claim. A list of vetted mediators would help. |
+| Fake caretaker listing a place they do not own | Rent waits in the contract until the guest is inside, and a refused arrival returns the deposit at once. Records show cancellations and refused arrivals. New caretakers are flagged. | Ownership is not checked. A real platform would add ID or ownership checks. |
+| Biased mediator | Mediators come from a list the platform approves, the stay records whether they were on it, awards are capped and silence refunds the guest. | A vetted mediator can still decide badly. The list is only as good as whoever approves it. |
 | Damage worth more than the deposit | The caretaker is prompted to set the deposit to at least the cost of the most expensive item. | The contract cannot recover more than the deposit. |
-| Copycat sites and links | The box tells the guest the real address and the contract their wallet should name. Receipts can be checked against the chain. | Users still have to look. |
+| Copycat sites and links | The page tells the guest the real address and the contract their wallet should name. Receipts can be checked against the chain. | Users still have to look. |
 
-## Paying in naira
+## Receipts and caretaker records
 
-For real stays the caretaker can choose a USDC deposit. The guest presses **Pay in naira**: the app adds a USDC trustline to their wallet, signs in to the payment provider with the wallet (SEP-10), and opens the provider's own payment page (SEP-24). When the provider reports the payment complete, USDC is in the guest's wallet and they pay the deposit from it. On testnet the provider is Stellar's test anchor (`testanchor.stellar.org`, test USDC `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`), which takes pretend money and caps a deposit at 10 USDC. On mainnet the same calls would go to a provider that takes naira by bank transfer.
+Every stay has a printable receipt at `/stay/<id>/receipt`: who was responsible and from when, rent and deposit, whether the mediator was vetted, every payment with its transaction, claims, faults and all photos with their fingerprints. It is built from the contract's own `watch_passed` and `paid` events, so anyone can check it. Testnet RPC keeps events for about a week, so older receipts show the stay without the payment lines.
 
-## Receipts and host records
-
-Every stay has a printable receipt at `/stay/<id>/receipt`: who was responsible and from when, every payment with its transaction, claims, faults and all photos with their fingerprints. It is built from the contract's own `watch_passed` and `paid` events, so anyone can check it. Testnet RPC keeps events for about a week, so older receipts show the stay without the payment lines.
-
-Each caretaker has a public record at `/host/<address>`: returns accepted, inspections left to run out, claims made, and claims agreed or upheld. The contract updates it and nobody can edit it. `/api/badge/<address>` gives an image badge to put on a listing.
-
-## Real stays: three people, three wallets
-
-`/start` is for real use. The caretaker connects a wallet, photographs each item, pastes the guest's and the mediator's wallet addresses, and lists the stay. That gives a link like `/stay/8` to send on WhatsApp.
-
-Each person opens the link and connects their own wallet. The page reads the stay from the contract, works out who they are from their address, and shows only their buttons. The guest pays and hands back, the caretaker accepts or claims, and the mediator decides only if there is a claim. The page refreshes by itself, so everyone sees the same status and countdown.
-
-Photos are uploaded to Vercel Blob under their own SHA-256 (`photos/<hash>.jpg`). That same hash is what goes on-chain, so anyone can check a photo was not swapped. Stay #8 on testnet was run this way with three separate accounts, through a claim and a mediator decision.
+Each caretaker has a public record at `/host/<address>`: returns accepted, inspections left to run out, claims made and upheld, paid bookings cancelled and guests who refused the place on arrival. The contract updates it and nobody can edit it. `/api/badge/<address>` gives an image badge to put on a listing elsewhere.
 
 ## Run the tests
 
