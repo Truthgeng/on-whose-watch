@@ -59,6 +59,8 @@ const who = (await watch.who_at({ thing, at: BigInt(fineDate) })).result;`}</pre
         <div className="market">
           <div><h3>Host records</h3><p><code>get_record(host)</code> returns accepted, silent, claimed, upheld, cancelled and refused counts. Link to <code>/host/&lt;address&gt;</code> or embed <code>/api/badge/&lt;address&gt;</code> as an image.</p></div>
           <div><h3>Receipts</h3><p>Every stay has a printable receipt at <code>/stay/&lt;id&gt;/receipt</code>, built from the contract&apos;s own <code>paid</code> and <code>watch_passed</code> events.</p></div>
+          <div><h3>What is on-chain</h3><p>Everything that moves money or settles a dispute: offers, payments, check-in, returns, claims, decisions, refusals and records. Listings and booking requests are text and messages, so the app keeps them in Vercel Blob. You can keep your own listings anywhere and only call the contract.</p></div>
+          <div><h3>Mediator list</h3><p>The registry&apos;s <code>is_approved(who)</code> is checked at <code>offer</code>. Its admin can be handed to a Stellar multisig account with <code>set_admin</code>, so approval can move from one key to a group.</p></div>
           <div><h3>Photo storage</h3><p>POST a JPEG to <code>/api/photo</code>. It is stored under its SHA-256, the same fingerprint you pass to <code>offer</code>, <code>accept</code> and <code>hand_back</code>.</p></div>
         </div>
       </section>

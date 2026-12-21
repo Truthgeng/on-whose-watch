@@ -23,7 +23,7 @@ Built for Stellar Hacks: Full Orbit. Testnet only, not audited. All money is pla
 | Play Dollar (`contracts/test-dollar`) | Play-money token, 2 decimals, anyone can mint |
 | Testnet deployment | Live, see below |
 | App (`app/`) | Live at https://onwhosewatch.vercel.app |
-| Find a place and book (`/stays`, `/trips`, `/list`) | Live with six example listings modelled on real Lagos listings. Booking, check-in, return and a refused arrival tested on testnet (stays 1 and 2) |
+| Find a place and book (`/stays`, `/trips`, `/list`) | Live with seven example shortlets modelled on real Lagos listings, three of them checked in person by a sample vetted mediator. Booking, check-in, return and a refused arrival tested on testnet (stays 1 and 2) |
 | Car hire, equipment, event hall | Version 2. The same contract already runs them, with their own checklist and rules, and the contract tests cover them. The app lists only shortlets for now; switching the others on is the `LIVE` list in `app/src/lib/templates.ts`. They can still be tried in the demo |
 | Receipts, caretaker records and badge | Live, built from contract events and `get_record` |
 | CI | Contract format, clippy and tests, then app lint, types and build, on every push |
@@ -80,7 +80,7 @@ This was run on testnet on 21 Dec 2026 with separate keys for guests, caretakers
 
 ## Example listings
 
-The six examples live in `app/src/lib/examples.ts`. Each one has its own test caretaker, so each record is separate. Three of those caretakers have finished stays run by test guests on testnet, so you can see both a new caretaker and one with a history. To change an example, edit the file, deploy, and run `curl -X POST https://onwhosewatch.vercel.app/api/examples/sync`. The links stay the same. Real caretakers edit or remove their own listings from **My trips**.
+The ten examples (seven shortlets, plus a car, a camera kit and a hall kept as version 2 previews) live in `app/src/lib/examples.ts`. Each one has its own test caretaker, so each record is separate. Three of those caretakers have finished stays run by test guests on testnet, so you can see both a new caretaker and one with a history. To change an example, edit the file, deploy, and run `curl -X POST https://onwhosewatch.vercel.app/api/examples/sync`. The links stay the same. Real caretakers edit or remove their own listings from **My trips**.
 
 The example photos were made with Recraft V4.1 Flash through Vercel AI Gateway, using `app/api/examples/photos` and the prompts in `app/src/lib/examplePhotos.ts`. They are generated pictures, not photos of real places. The drawn stand-ins they replaced are still in `app/public/examples/`.
 
@@ -92,6 +92,10 @@ The example photos were made with Recraft V4.1 Flash through Vercel AI Gateway, 
 | Sony FX3 kit, Surulere | $60 a day | $500 | Camera hire for music videos and weddings |
 | Event hall for 200, Opebi | $640 an event | $300 | Opebi halls list from about ₦450,000 (80 seats) to ₦2,000,000 (250 seats) a day |
 | Room paid in USDC, Surulere | 3 USDC a night | 5 USDC | Priced under the test payment provider's 9 USDC cap |
+| 1-bed with lagoon view, Victoria Island | $110 a night | $150 | Our estimate for a serviced 1-bed on Victoria Island (about ₦155,000) |
+| 3-bed family apartment, Ikoyi | $230 a night | $300 | Our estimate for a large Ikoyi 3-bed (about ₦320,000) |
+| 1-bed near the airport, Ikeja GRA | $70 a night | $70 | Our estimate for a 1-bed in Ikeja GRA (about ₦100,000) |
+| New 2-bed, Sangotedo | $55 a night | $60 | Our estimate for a 2-bed off the Lekki-Epe Expressway (about ₦77,000) |
 
 ## Vetted mediators
 
@@ -114,6 +118,14 @@ Needs the Stellar CLI 30 and Rust with the `wasm32v1-none` target.
 ./scripts/deploy-testnet.sh   # builds, funds throwaway accounts, deploys the three contracts, vets the demo mediator
 ./scripts/lamp-story.sh       # replays the lamp story
 ```
+
+## Questions a judge will ask
+
+**Who controls the mediator list?** Today one platform key approves mediators, so the list is only as good as that key. The registry contract was built for this to change without a redeploy: `set_admin` can hand the list to a Stellar multisig account, for example one that needs 2 of 3 signers (the founder, a caretakers' association, a guests' representative). Stellar accounts support multisig natively, so no new contract code is needed. Whoever approves, the contract still caps every award at the amount in dispute, the guest accepts the mediator before paying, and a silent mediator means the money goes back to the guest.
+
+**Why are listings and booking requests off-chain?** Everything that moves money or settles a dispute is on-chain: offers, payments, check-in, returns, claims, decisions, refusals and caretaker records. Listings and requests are marketing text and messages that change often and hold no money, so they live in Vercel Blob, where they are cheap to edit. Photos are stored by the app but checked on-chain: each offer, check-in and return records the SHA-256 of every photo, so a swapped photo would not match. If the app disappeared, every stay, payment and record would still be readable on Stellar, and anyone could build another front end on the same contract. Listings could move to IPFS or Arweave later without changing the contract.
+
+**How do you know the caretaker owns the place?** See the table below: money is held until the guest is inside, vetted mediators can check a place in person, and records make a bad caretaker visible.
 
 ## What it cannot do
 
@@ -173,8 +185,8 @@ flowchart LR
 
 | Risk | What the app does about it | What is still open |
 | --- | --- | --- |
-| Fake caretaker listing a place they do not own | Rent waits in the contract until the guest is inside, and a refused arrival returns the deposit at once. Records show cancellations and refused arrivals. New caretakers are flagged. | Ownership is not checked. A real platform would add ID or ownership checks. |
-| Biased mediator | Mediators come from a list the platform approves, the stay records whether they were on it, awards are capped and silence refunds the guest. | A vetted mediator can still decide badly. The list is only as good as whoever approves it. |
+| Fake caretaker listing a place they do not own | Rent waits in the contract until the guest is inside, and a refused arrival returns the deposit at once, so a fake listing cannot take the money and run. A vetted mediator can visit and mark the place **Checked in person**, saying what they saw (the owner's letter, a management agreement, the estate office). Records show cancellations and refused arrivals, and new caretakers are flagged. | Legal ownership is not proven. A check is one vetted person's word, tied to their wallet on the public list. Version 2 adds an ID check for caretakers through a KYC provider. |
+| Biased mediator | Mediators come from a list the platform approves, the stay records whether they were on it, the guest must accept the mediator before paying, awards are capped and silence refunds the guest. | A vetted mediator can still decide badly. Approval sits with one key for now; see below. |
 | Damage worth more than the deposit | The caretaker is prompted to set the deposit to at least the cost of the most expensive item. | The contract cannot recover more than the deposit. |
 | Copycat sites and links | The page tells the guest the real address and the contract their wallet should name. Receipts can be checked against the chain. | Users still have to look. |
 

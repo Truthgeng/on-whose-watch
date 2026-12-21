@@ -141,13 +141,14 @@ export const EXAMPLES: Example[] = [
     "deposit": 150,
     "description": "A serviced 1-bedroom on the 9th floor of a tower off Adeola Odeku Street, with a view over the lagoon. 24-hour power, lift, gym, fibre wifi, DSTV and a fitted kitchen. Walking distance to offices and restaurants on Victoria Island. Up to 2 guests. Check-in from 2pm, checkout by 12 noon. No parties.",
     "photos": [
-      "l0_0.jpg",
-      "l0_1.jpg",
-      "l0_2.jpg",
-      "l0_3.jpg",
-      "l0_4.jpg",
-      "l0_5.jpg"
-    ]
+      "7a539f04a6f41ca7e939407eb0bfbc7c2aa8af58076ecd9eae81223f5a09133f",
+      "67e732491ec7fee578aa9a64127f8574fc1357c4271e68b256147be807669f05",
+      "c21cb892748ec2759b3a05c0d60bae9f232bd07d633f2647bc9430952ec3ad06",
+      "7b1aefcfc7e0018d71144c61aace71e1e65c6abe1353371625ef3760772ba91a",
+      "fff7c7bc7dda5794de4152802b165254bf0f05acac5b9ca8a62ddd535974105b",
+      "f7aa506394126c2ad7989444cfd3ac75051eec3bd0d2f3de728ae686fc016207"
+    ],
+    "cover": "8aec6d50fba26693c344e60b2f0047c1fa7bf20af187207c4c62d9543d17e3b6"
   },
   {
     "id": "ikoyi3bd1",
@@ -160,13 +161,14 @@ export const EXAMPLES: Example[] = [
     "deposit": 300,
     "description": "A large 3-bedroom apartment in a quiet gated estate in Ikoyi, good for families and small groups. All bedrooms en-suite, a big living and dining room, a garden view, 24-hour power and security, and a parking space for two cars. Up to 6 guests. Check-in from 2pm, checkout by 12 noon. No events.",
     "photos": [
-      "l0_0.jpg",
-      "l0_1.jpg",
-      "l0_2.jpg",
-      "l0_3.jpg",
-      "l0_4.jpg",
-      "l0_5.jpg"
-    ]
+      "9fa1ed5f0cbc6de4df15dfe75c1263465ede50245974c8779a0729d7217858a0",
+      "4e651bdcfec2cd497acf22925071c3618a20bbadf63eddafc4dbc8ce12b8d575",
+      "ab7c4de386af95db91afc0c81fd3cf07b8adfeeeecfae4147f4315be88580402",
+      "4542d146debee80136043f3f18b2a305c30b7455c933eae487b706e472993ca8",
+      "2d954a4b78ff1f6d603aaf0c7dda0f7ed8ce3b4789b95d05d6e711b6c33ef0b8",
+      "bff10dccab23ad1f86bd4acbf34ab33f9e7a7b948e6d61dc3c2eb8c4d132480b"
+    ],
+    "cover": "11d7c89e9e9cc5881d69528eb6d72c061a1b9b62e176b86d7144612ceb2b5391"
   },
   {
     "id": "ikejagr1",
@@ -179,13 +181,14 @@ export const EXAMPLES: Example[] = [
     "deposit": 70,
     "description": "A clean, quiet 1-bedroom in Ikeja GRA, about 15 minutes from the airport, so it suits short business trips and early flights. Power from the estate supply with inverter backup, wifi, DSTV and a small kitchen. Up to 2 guests. Check-in from 1pm, checkout by 11am.",
     "photos": [
-      "l0_0.jpg",
-      "l0_1.jpg",
-      "l0_2.jpg",
-      "l0_3.jpg",
-      "l0_4.jpg",
-      "l0_5.jpg"
-    ]
+      "049933158807559c504724703fe1fb7017080a11edbf5e73eb65709a4a7430cb",
+      "b9cd63ab889278a2be853d226d2a236913882b68a77393b8561d94de3970a9b6",
+      "c658442a6286a18317a363f416bd063087192ba4425e27982cafcbc96574ef55",
+      "ddfab5984440d66cc796fe9bc8382bdff50bd5c4236f518b6f6c34f59c7dd2a9",
+      "81d3f3bbd5e9a7f661d521589e980b5422577ce8f4fe38a274070a759feec637",
+      "4f0ae273f4cc048cb7024af0f8a0932a56f2522b53d5e7a830c25fb798b15caf"
+    ],
+    "cover": "c86b4028e9dcb76b188a6dcd008d542e1380bbf3c652c024e250a5d44359bf59"
   },
   {
     "id": "sangtd2b",
@@ -198,12 +201,13 @@ export const EXAMPLES: Example[] = [
     "deposit": 60,
     "description": "A newly finished 2-bedroom flat in a gated estate off the Lekki-Epe Expressway, good value for longer stays and families visiting the Ajah side. Prepaid power with a backup generator for the estate, wifi, and a fitted kitchen. Up to 4 guests. Check-in from 1pm, checkout by 11am. Discounts for stays of a week or more.",
     "photos": [
-      "l0_0.jpg",
-      "l0_1.jpg",
-      "l0_2.jpg",
-      "l0_3.jpg",
-      "l0_4.jpg",
-      "l0_5.jpg"
-    ]
+      "d2d8c1e501bc70c6d0dfca191972ccd640ab9405742589efef23fccb38326e08",
+      "c664fbbcfc316669cd277b62c564442a4f4e5a2e492dcf076f3fa79547edab55",
+      "546a84e4bb0d6fa73ac0de3931d4cb507e739e4fd019cfa6c03293213205e781",
+      "7f82e8fb00998b300ed74e433580d5ab92f094c50d2620393d696076e9edc919",
+      "6cc3ace68af64fe1b9a74a5f6db56d7b60e8295bd08e472c39edb938e2bdfbef",
+      "944d268d0af74379f7a7754f74fa19dfac08bb73fe29c814f4eda5fb0b2bf514"
+    ],
+    "cover": "d31b0f4cf43df220bfd2c645900a9b872572fb656ae2a238a024431792310083"
   }
 ];
