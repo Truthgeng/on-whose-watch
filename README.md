@@ -206,7 +206,7 @@ flowchart LR
 
 ## Safety: what protects each person, and the limits
 
-**Guest.** Rent and deposit sit in the contract. The rent reaches the caretaker only at check-in, and a guest who finds the place not as described refuses it: the deposit comes back at once and a mediator decides the rent. A caretaker who cancels a paid booking refunds everything and it shows on their record. Late claims, second claim lists and claims on items marked faulty on arrival are refused. Before paying, the stay page shows the caretaker's record, whether the mediator is vetted, the contract the wallet should name and the real site address, and the pay button stays off until the guest ticks that they accept the mediator.
+**Guest.** Rent and deposit sit in the contract. The rent reaches the caretaker only at check-in, and a guest who finds the place not as described refuses it: the deposit comes back at once and a mediator decides the rent. A caretaker who cancels a paid booking refunds everything and it shows on their record. Late claims, second claim lists and claims on items marked faulty on arrival are refused. Before paying, the stay page shows the caretaker's record, whether the mediator is vetted, the contract the wallet should name and the real site address, and the pay button stays off until the guest signs the stay agreement, which names the mediator.
 
 **Caretaker.** Nothing happens until the guest pays in full. A guest who books and never comes loses the rent (not the deposit) after the arrival window. If the guest never hands back, `open_overdue` starts the inspection clock. The caretaker sees the guest's past stays and claims before answering a request.
 

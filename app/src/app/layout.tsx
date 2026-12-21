@@ -27,7 +27,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" className={`${display.variable} ${body.variable}`}>
       <body>
         <nav className="nav">
-          <Link href="/" className="brand"><Tag />On Whose Watch</Link>
+          <Link href="/" className="brand" aria-label="On Whose Watch home"><Tag /><span className="brandname">On Whose Watch</span></Link>
           <div className="navr">
             <Link className="navlink" href="/stays">Find a shortlet</Link>
             <Link className="navlink hide-sm" href="/list">List your place</Link>

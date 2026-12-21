@@ -401,3 +401,10 @@ select, input[type=number] { font: 600 15px var(--body); color: var(--ink); back
 .cmp td:nth-child(2) { color: var(--ink3); width: 28%; }
 .cmp td:nth-child(3) { color: var(--ink); }
 .cmp th:nth-child(3) { color: var(--cobalt); }
+
+/* Phones: keep the nav on one line */
+@media (max-width: 480px) {
+  .brandname { display: none; }
+  .nav .navlink { padding: 9px 10px; font-size: 14px; }
+  .nav .btn { padding: 10px 14px; font-size: 14px; }
+}

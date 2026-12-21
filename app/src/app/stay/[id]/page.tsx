@@ -108,7 +108,8 @@ export default function StayPage({ params }: { params: Promise<{ id: string }> }
       const entries = await Promise.all(Array.from({ length: n }, (_, i) => read<{ holder: Addr; since: bigint }>(WATCH_ID, "get_log", { thing: st.thing, index: i })));
       setLog(entries.map((e) => ({ holder: e.holder, since: Number(e.since) })));
     } catch (e) {
-      if (e instanceof WatchError && e.code === 1) setMissing(true); else console.warn(e);
+      // The contract answers NotFound (#1), either decoded or as raw text from the simulation.
+      if ((e instanceof WatchError && e.code === 1) || /Error\(Contract, #1\)|NotFound/.test(String((e as Error)?.message ?? e))) setMissing(true); else console.warn(e);
     }
   }, [sid]);
   const tokenId = stay?.terms.token;
@@ -119,7 +120,7 @@ export default function StayPage({ params }: { params: Promise<{ id: string }> }
   }, [me, tokenId]);
 
   useEffect(() => { setOrigin(window.location.origin); load(); const i = setInterval(load, 5000); return () => clearInterval(i); }, [load]);
-  useEffect(() => { getAgreement(id).then(setAgr).catch(() => {}); }, [id]);
+  useEffect(() => { if (stay) getAgreement(id).then(setAgr).catch(() => {}); }, [id, !!stay]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { loadBal(); const i = setInterval(loadBal, 8000); return () => clearInterval(i); }, [loadBal]);
   useEffect(() => { const i = setInterval(() => setNow(Math.floor(Date.now() / 1000) + skew.current), 1000); return () => clearInterval(i); }, []);
   useEffect(() => { if (me) fund(me).catch(() => {}); }, [me]);
