@@ -97,6 +97,17 @@ The example photos were made with Recraft V4.1 Flash through Vercel AI Gateway, 
 | 1-bed near the airport, Ikeja GRA | $70 a night | $70 | Our estimate for a 1-bed in Ikeja GRA (about ₦100,000) |
 | New 2-bed, Sangotedo | $55 a night | $60 | Our estimate for a 2-bed off the Lekki-Epe Expressway (about ₦77,000) |
 
+## Stay agreement
+
+Every stay has a written agreement at `/stay/<id>/agreement`. It sets out the stay's terms in plain words: parties, items and their photo fingerprints, dates, rent, deposit, inspection time, how disputes go to the mediator, refusing on arrival, and cancelling.
+
+- **Built only from the contract.** The text comes from `get_stay`, `get_thing` and `get_photos`, so the server cannot change a term. The page rebuilds the text in your browser and checks that its SHA-256 fingerprint matches.
+- **Signed by all three wallets.** The guest, caretaker and mediator each sign a transaction holding the fingerprint and the stay number. It has sequence 0, so it can never be submitted and costs nothing. Anyone can check the signature against the account, and the page does this in the browser.
+- **Required before paying.** The guest signs it in place of the old "I accept this mediator" tick box, before booking.
+- **Example stays and the demo** come signed by the caretaker and mediator. The guest adds the third signature.
+- **Why it matters.** The Arbitration and Mediation Act 2023 lets a mediated settlement be enforced as a contract. The Act asks for an agreement signed by the parties plus evidence it came from mediation. This agreement names the mediator and the parties sign it. The mediator's decision is recorded on-chain.
+- **What it does not do yet.** The fingerprint is not stored on-chain; that needs a contract upgrade (v2). The parties are wallets, not verified identities. ID checks for caretakers and accredited mediators are on the v2 list. It is not legal advice.
+
 ## Vetted mediators
 
 A mediator decides only when the two sides disagree: a damage claim or a refused arrival. They can award between nothing and the amount in question, and if they do nothing the guest gets it back.
