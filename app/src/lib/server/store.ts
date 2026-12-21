@@ -46,3 +46,10 @@ export async function listing(id: string) {
   return (await listings()).find((l) => l.id === id) ?? null;
 }
 export const newId = () => Math.random().toString(36).slice(2, 10);
+
+/** Signatures on a stay's agreement, one small file per stay. */
+export interface SavedSignatures { stayId: string; hash: string; signatures: import("@/lib/agreement").Signature[] }
+export async function signatures(stayId: string): Promise<SavedSignatures | null> {
+  return (await readAll<SavedSignatures>(`agreements/${stayId}.json`))[0] ?? null;
+}
+export const saveSignatures = (s: SavedSignatures) => write(`agreements/${s.stayId}.json`, s);

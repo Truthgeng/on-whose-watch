@@ -10,6 +10,8 @@ import WalletPanel from "@/components/WalletPanel";
 import { tokenOf } from "@/lib/token";
 import { getRecord, summary, guestHistory, mediatorHistory, mediators, type HostRecord, type MediatorInfo } from "@/lib/host";
 import { ensureTrustline, signIn, startDeposit, depositStatus } from "@/lib/anchor";
+import { getAgreement, signAgreement } from "@/lib/market";
+import type { Agreement, Party } from "@/lib/agreement";
 
 type Addr = string;
 interface Stay {
@@ -84,7 +86,9 @@ export default function StayPage({ params }: { params: Promise<{ id: string }> }
   const [copied, setCopied] = useState(false);
   const [origin, setOrigin] = useState("");
   const sid = BigInt(id);
-  const [trusted, setTrusted] = useState(false);
+  const [agr, setAgr] = useState<Agreement | null>(null);
+  const [agrBusy, setAgrBusy] = useState(false);
+  const [agrErr, setAgrErr] = useState<string | null>(null);
   const [hostRec, setHostRec] = useState<HostRecord | null>(null);
   const [medCount, setMedCount] = useState<number | null>(null);
   const [medInfo, setMedInfo] = useState<MediatorInfo | null>(null);
@@ -115,6 +119,7 @@ export default function StayPage({ params }: { params: Promise<{ id: string }> }
   }, [me, tokenId]);
 
   useEffect(() => { setOrigin(window.location.origin); load(); const i = setInterval(load, 5000); return () => clearInterval(i); }, [load]);
+  useEffect(() => { getAgreement(id).then(setAgr).catch(() => {}); }, [id]);
   useEffect(() => { loadBal(); const i = setInterval(loadBal, 8000); return () => clearInterval(i); }, [loadBal]);
   useEffect(() => { const i = setInterval(() => setNow(Math.floor(Date.now() / 1000) + skew.current), 1000); return () => clearInterval(i); }, []);
   useEffect(() => { if (me) fund(me).catch(() => {}); }, [me]);
@@ -241,6 +246,14 @@ export default function StayPage({ params }: { params: Promise<{ id: string }> }
   const arrival = stay.claims.find((c) => Number(c.item) === ARRIVAL);
   const totalClaim = stay.claims.filter((c) => Number(c.item) !== ARRIVAL).reduce((a, c) => a + tok.from(c.amount), 0);
 
+  const signedBy = (p: Party) => !!agr?.signatures.some((x) => x.party === p);
+  const trusted = signedBy("guest");
+  async function signAgr() {
+    if (!me) return;
+    setAgrBusy(true); setAgrErr(null);
+    try { setAgr(await signAgreement(me, id)); } catch (e) { setAgrErr((e as Error).message); } finally { setAgrBusy(false); }
+  }
+
   // ---- what this person can do now
   let panel: React.ReactNode = null;
   let status = "";
@@ -261,7 +274,13 @@ export default function StayPage({ params }: { params: Promise<{ id: string }> }
           {medCount === null ? "." : medCount === 0 ? " and has not mediated a stay before." : ` and has mediated ${medCount} other stay(s).`} They decide only if there is a dispute, and can never award more than what is in question.
         </li>
       </ul>
-      <label className="flag"><input type="checkbox" checked={trusted} onChange={(e) => setTrusted(e.target.checked)} /> I accept this mediator to decide any dispute.</label>
+      <div className="agreeline">
+        {trusted
+          ? <span>You signed the <a href={`/stay/${id}/agreement`} target="_blank" rel="noreferrer">stay agreement</a>, which names this mediator to decide any dispute.</span>
+          : <><span>Before you pay, sign the <a href={`/stay/${id}/agreement`} target="_blank" rel="noreferrer">stay agreement</a>. It sets out these terms in plain words and names this mediator to decide any dispute. Signing costs nothing.</span>
+            <button className="btn small" onClick={signAgr} disabled={agrBusy || !agr}>{agrBusy ? "Waiting for your wallet…" : "Sign the agreement"}</button></>}
+        {agrErr && <span className="warntext">{agrErr}</span>}
+      </div>
     </div>
   );
   const funding = (need: number) => bal !== null && bal < need && (tok.usdc ? (
@@ -437,6 +456,11 @@ export default function StayPage({ params }: { params: Promise<{ id: string }> }
             <span className="dim" style={{ fontSize: 14 }}>{short(holderNow)}</span>
           </div>
           {step >= 6 && <a className="btn key" href={`/stay/${id}/receipt`} style={{ width: "100%" }}>View the receipt</a>}
+          <div className="card">
+            <h3>Stay agreement</h3>
+            <p className="dim" style={{ fontSize: 14, margin: "6px 0 12px" }}>{agr ? <>Signed by {(["guest", "caretaker", "mediator"] as Party[]).filter(signedBy).length} of 3: {(["guest", "caretaker", "mediator"] as Party[]).map((p) => `${p} ${signedBy(p) ? "signed" : "not yet"}`).join(", ")}.</> : "Reading the agreement…"} The terms of this stay in plain words, signed by each side&apos;s wallet.</p>
+            <a className="btn ghost small" href={`/stay/${id}/agreement`}>Read and sign</a>
+          </div>
           <div className="card">
             <h3>Share this stay</h3>
             <p className="dim" style={{ fontSize: 14, margin: "6px 0 12px" }}>Send this link to the guest and the mediator. Each opens it and connects their own wallet.</p>

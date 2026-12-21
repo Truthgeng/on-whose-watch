@@ -52,3 +52,19 @@ export const removeListing = (address: string, id: string) => api<{ removed: str
 export const requestBooking = (address: string, body: { listingId: string; checkIn: string; checkOut: string; message: string }) => api<BookingRequest>("/api/requests", { method: "POST", body: JSON.stringify(body) }, address);
 export const myRequests = (address: string) => api<BookingRequest[]>("/api/requests", {}, address);
 export const answerRequest = (address: string, id: string, body: { status: "offered" | "declined"; stayId?: string; note?: string }) => api<BookingRequest>(`/api/requests/${id}`, { method: "POST", body: JSON.stringify(body) }, address);
+
+/** The stay agreement, rebuilt from the contract, and signing it with the connected wallet. */
+export const getAgreement = (stayId: string) => api<import("@/lib/agreement").Agreement>(`/api/agreements/${stayId}`);
+export async function signAgreement(address: string, stayId: string) {
+  const req = await api<{ xdr: string }>(`/api/agreements/${stayId}`, { method: "POST", body: JSON.stringify({ address }) });
+  const { signedTxXdr } = await walletSigner(address).signTransaction(req.xdr);
+  return api<import("@/lib/agreement").Agreement>(`/api/agreements/${stayId}`, { method: "POST", body: JSON.stringify({ xdr: signedTxXdr }) });
+}
+/** Signs the agreement with a key held in this browser (the demo's test accounts). */
+export async function signAgreementWithKey(kp: import("@stellar/stellar-sdk").Keypair, stayId: string) {
+  const { Transaction, Networks } = await import("@stellar/stellar-sdk");
+  const req = await api<{ xdr: string }>(`/api/agreements/${stayId}`, { method: "POST", body: JSON.stringify({ address: kp.publicKey() }) });
+  const tx = new Transaction(req.xdr, Networks.TESTNET);
+  tx.sign(kp);
+  return api<import("@/lib/agreement").Agreement>(`/api/agreements/${stayId}`, { method: "POST", body: JSON.stringify({ xdr: tx.toXDR() }) });
+}

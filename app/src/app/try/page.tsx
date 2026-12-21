@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Keypair } from "@stellar/stellar-sdk";
+import { signAgreementWithKey } from "@/lib/market";
 import { Buffer } from "buffer";
 import { TEMPLATES, isLive, type Kind } from "@/lib/templates";
 import { DOLLAR_ID, WATCH_ID, EXPLORER, WatchError, call, fund, ledgerTime, sha256, toCents, toDollars, type Signer } from "@/lib/watch";
@@ -255,6 +256,11 @@ export default function Try() {
     });
     log("Caretaker photographed every item and offered it", o.hash, "ok");
     setS((p) => ({ ...p, thing: String(created.value), stay: String(o.value) }));
+    try {
+      const signers = [c, kp("mediator")!, ...(s.wallet ? [] : [kp("guest")!])];
+      for (const k of signers) await signAgreementWithKey(k, String(o.value));
+      log(`${s.wallet ? "Caretaker and mediator" : "Caretaker, guest and mediator"} signed the stay agreement`, null, "ok");
+    } catch { /* the stay works without it; the agreement page can still be signed later */ }
   });
 
   const accept = () => run("Accepting", async () => {
@@ -516,7 +522,7 @@ export default function Try() {
                   <b>{verdict.title}</b><p className="dim" style={{ margin: "6px 0 0" }}>{verdict.body}</p>
                 </div>
               )}
-              <div className="row" style={{ marginTop: 14 }}><a className="btn small" href={`/stay/${s.stay}/receipt`} target="_blank" rel="noreferrer">See the receipt</a><a className="btn ghost small" href={`/host/${addr.caretaker}`} target="_blank" rel="noreferrer">Caretaker&apos;s record</a><button className="btn ghost small" onClick={() => restart()}>Run another stay</button></div>
+              <div className="row" style={{ marginTop: 14 }}><a className="btn small" href={`/stay/${s.stay}/receipt`} target="_blank" rel="noreferrer">See the receipt</a><a className="btn ghost small" href={`/stay/${s.stay}/agreement`} target="_blank" rel="noreferrer">See the signed agreement</a><a className="btn ghost small" href={`/host/${addr.caretaker}`} target="_blank" rel="noreferrer">Caretaker&apos;s record</a><button className="btn ghost small" onClick={() => restart()}>Run another stay</button></div>
             </Card>
           )}
         </div>

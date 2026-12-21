@@ -41,6 +41,12 @@ async function send<T>(kp: Keypair, method: string, args: Record<string, unknown
   return unwrap<T>(sent.result);
 }
 
+/** The example mediator for sample stays (testnet only), if its key is set. */
+export function sampleMediator(): Keypair | null {
+  const k = process.env.SAMPLE_MEDIATOR_SECRET;
+  return k ? Keypair.fromSecret(k) : null;
+}
+
 /** The platform key adds someone straight onto the vetted mediator list. */
 export async function addMediator(who: string, name: string, note: string) {
   const s = process.env.PLATFORM_SECRET;
@@ -59,6 +65,9 @@ export async function vetted(who: string): Promise<{ name: string } | null> {
 /** The first approved mediator who is neither the host nor the guest. */
 async function vettedMediator(exclude: string[]): Promise<string> {
   const list = await read<{ who: string; status: number }[]>(REGISTRY_ID, "list", {});
+  // Prefer the sample mediator whose key we hold, so example stays can show a fully signed agreement.
+  const own = sampleMediator()?.publicKey();
+  if (own && !exclude.includes(own) && list.some((x) => x.who === own && Number(x.status) === 1)) return own;
   const m = list.find((x) => Number(x.status) === 1 && !exclude.includes(x.who));
   if (!m) throw new Error("No vetted mediator available");
   return m.who;

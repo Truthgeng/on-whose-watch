@@ -381,3 +381,12 @@ select, input[type=number] { font: 600 15px var(--body); color: var(--ink); back
 .kindtag { display: inline-block; font: 700 12px var(--body); padding: 4px 10px; border-radius: 999px; background: var(--paper); color: var(--ink2); margin-bottom: 10px; }
 .kind.lead .kindtag { background: var(--key); color: var(--ink); }
 .checktag { position: absolute; right: 12px; top: 12px; font: 700 12px var(--body); font-style: normal; padding: 5px 10px; border-radius: 999px; background: #1fd89a; color: #0e1240; }
+
+/* Stay agreement */
+.agreeline { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 12px; font-size: 14px; }
+.agreeline a { color: var(--cobalt); }
+.agreeline .warntext { color: #b3261e; width: 100%; }
+.agreement { max-width: 74ch; }
+.agreement h3 { font: 700 17px var(--display); margin: 22px 0 6px; }
+.agreement p { margin: 0 0 8px; line-height: 1.6; color: var(--ink2); }
+.agreement .aitem { padding-left: 18px; font-size: 14px; word-break: break-word; }

@@ -1,6 +1,7 @@
 import { who, fail, HttpError } from "@/lib/server/auth";
 import { listing, requests, saveRequest, newId, type BookingRequest } from "@/lib/server/store";
-import { sampleHosts, sampleOffer } from "@/lib/server/chain";
+import { sampleHosts, sampleMediator, sampleOffer } from "@/lib/server/chain";
+import { signForExamples } from "@/lib/server/agreement";
 import { taken, clash } from "@/lib/server/availability";
 
 export const dynamic = "force-dynamic";
@@ -44,6 +45,8 @@ export async function POST(req: Request) {
     const bot = l.sample ? sampleHosts().find((k) => k.publicKey() === l.host) : undefined;
     if (bot) {
       r.stayId = await sampleOffer(bot, l, guest, r.rent, r.deposit);
+      const med = sampleMediator();
+      await signForExamples(r.stayId, med ? [bot, med] : [bot]).catch((e) => console.warn("agreement signing", e));
       r.status = "offered";
       r.note = "Example caretaker: answered automatically, with quick test timers. Check-in opens about a minute after the offer.";
     }
