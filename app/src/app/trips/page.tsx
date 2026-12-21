@@ -10,6 +10,16 @@ import { TEMPLATES, type Kind } from "@/lib/templates";
 import { myRequests, answerRequest, getListing, getListings, money, type BookingRequest, type Listing } from "@/lib/market";
 import WalletPanel from "@/components/WalletPanel";
 import MediatorPicker from "@/components/MediatorPicker";
+import { guestHistory } from "@/lib/host";
+
+/** What the contract knows about this guest from earlier stays, shown before the caretaker answers. */
+function GuestLine({ guest }: { guest: string }) {
+  const [h, setH] = useState<{ stays: number; withClaims: number } | null>(null);
+  useEffect(() => { guestHistory(guest).then(setH).catch(() => {}); }, [guest]);
+  if (!h) return <span className="faint" style={{ fontSize: 13 }}>Reading this guest&apos;s past stays…</span>;
+  if (h.stays === 0) return <span className="hostline new">First stay on On Whose Watch</span>;
+  return <span className={`hostline ${h.withClaims ? "warn" : "good"}`}>{h.stays} past {h.stays === 1 ? "stay" : "stays"}, {h.withClaims ? `${h.withClaims} with a claim` : "no claims"}</span>;
+}
 
 const REAL: Record<Kind, { inspect: number; decide: number; late: number }> = {
   shortlet: { inspect: 1800, decide: 86400, late: 0 }, car: { inspect: 900, decide: 86400, late: 7 * 86400 },
@@ -118,6 +128,7 @@ export default function Trips() {
                 <div className="lrow"><b>{r.listingTitle}</b><span className={`pill ${r.status}`}>{r.status === "pending" ? "New request" : STATUS[r.status]}</span></div>
                 <span className="dim" style={{ fontSize: 14 }}>Guest <span className="mono">{short(r.guest)}</span>, {r.checkIn} to {r.checkOut}. {money(r.rent, r.currency)} rent.</span>
                 {r.message && <span style={{ fontSize: 14 }}>&ldquo;{r.message}&rdquo;</span>}
+                {r.status === "pending" && <GuestLine guest={r.guest} />}
                 {r.status === "pending" && (open === r.id ? <Answer r={r} me={me!} onDone={() => { setOpen(null); load(); }} /> : <button className="btn small" style={{ justifySelf: "start" }} onClick={() => setOpen(r.id)}>Answer</button>)}
                 {r.stayId && <a className="btn small ghost" href={`/stay/${r.stayId}`} style={{ justifySelf: "start" }}>Open the stay</a>}
               </div>
