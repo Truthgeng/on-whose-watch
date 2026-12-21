@@ -104,7 +104,7 @@ export default function Home() {
         <div className="wrap dev">
           <div>
             <h2>Built to plug into</h2>
-            <p className="lede">Our shortlet app uses only these public calls. A car hire firm or booking site can call the same contract. <a href="/developers">See how to plug in</a>. Photos stay with the people who took them. Only each photo&apos;s fingerprint, both signatures and the money go on-chain.</p>
+            <p className="lede">Our shortlet app uses only these public calls. A car hire firm or booking site can call the same contract. <a href="/developers">See how to plug in</a>. Photos are stored under their own fingerprint, and only that fingerprint, both signatures and the money go on-chain.</p>
           </div>
           <pre className="code">{`create(host, name, kind, items, rules)
 offer(thing, terms, photos)    `}<span className="c">{`// host's photos`}</span>{`
