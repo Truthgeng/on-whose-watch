@@ -24,7 +24,7 @@ export default function Developers() {
       <p className="lede">On Whose Watch is one Soroban contract on Stellar. Our shortlet app is just one front end for it. A car hire company, a camera rental shop or a booking site can call the same contract from its own app and get the same rules, the same public host records and the same receipts.</p>
 
       <section className="sec" style={{ paddingTop: 40 }}>
-        <h2>Five lines to a handover</h2>
+        <h2>Register a rental, then ask who had it</h2>
         <pre className="code">{`import { contract, Networks } from "@stellar/stellar-sdk";
 
 const watch = await contract.Client.from({
